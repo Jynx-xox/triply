@@ -7,6 +7,31 @@ import { randomUUID } from "node:crypto";
 import { setTimeout as wait } from "node:timers/promises";
 import { createClient } from "@supabase/supabase-js";
 import { chromium } from "playwright-core";
+import { exerciseTrips } from "./trips.mjs";
+import { phase, minorUnits } from "../src/features/trips/model.ts";
+
+test("local calendar boundaries and exact currency amounts", () => {
+  const now = new Date("2027-01-01T01:00:00Z");
+  const day = {
+    start_date: "2027-01-01",
+    end_date: "2027-01-01",
+    archived_at: null,
+  };
+  assert.equal(
+    phase({ ...day, time_zone: "America/Los_Angeles" }, now),
+    "Upcoming",
+  );
+  assert.equal(phase({ ...day, time_zone: "Asia/Tokyo" }, now), "Ongoing");
+  assert.equal(
+    phase({ ...day, time_zone: "UTC" }, new Date("2027-01-02T00:00:00Z")),
+    "Past",
+  );
+  assert.equal(minorUnits("1.15", "USD"), 115);
+  assert.equal(minorUnits("1.123", "KWD"), 1123);
+  assert.ok(Number.isNaN(minorUnits("1.25", "JPY")));
+  assert.equal(minorUnits("0", "JPY"), 0);
+  assert.equal(minorUnits("", "USD"), null);
+});
 
 const url = process.env.SUPABASE_URL;
 const { fetch } = globalThis;
@@ -81,6 +106,16 @@ test("real Auth and PostgREST enforce profile and trip policies", async () => {
   );
   assert.equal(owner_id, owner.id);
   const members = owner.db.from("trip_members");
+  assert.equal(
+    success(
+      await other.db.rpc("copy_trip", { source_id: id, expected_revision: 1 }),
+    ),
+    null,
+  );
+  assert.deepEqual(
+    success(await other.db.rpc("trip_roster", { target: id })),
+    [],
+  );
   success(
     await members.insert([
       { trip_id: id, user_id: editor.id, role: "editor" },
@@ -158,6 +193,14 @@ test("real Auth and PostgREST enforce profile and trip policies", async () => {
   assert.deepEqual(
     success(await editor.db.from("trips").delete().eq("id", id).select()),
     [],
+  );
+  assert.ok(
+    (
+      await editor.db
+        .from("trips")
+        .update({ archived_at: new Date().toISOString() })
+        .eq("id", id)
+    ).error,
   );
   success(
     await editor.db
@@ -301,6 +344,9 @@ test("browser registration, persistent cookies, settings, logout and recovery", 
   );
   await submit({ email, password }, "/login");
   await submit({ email, password: updated }, "/trips");
+  const owner = client();
+  success(await owner.auth.signInWithPassword({ email, password: updated }));
+  await exerciseTrips(page, owner, origin, (await account()).db);
   assert.equal(
     (
       await page.request.post(origin + "/auth/logout", {

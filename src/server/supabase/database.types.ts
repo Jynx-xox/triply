@@ -65,35 +65,56 @@ export type Database = {
       trips: {
         Row: {
           archived_at: string | null;
+          budget_minor: number | null;
+          cover: string | null;
           created_at: string;
+          currency: string;
           destination: string;
           end_date: string;
+          has_cover: boolean | null;
           id: string;
           owner_id: string;
+          revision: number;
           start_date: string;
+          stops: string[];
+          theme: string;
           time_zone: string;
           title: string;
         };
         ComputedFields: never;
         Insert: {
           archived_at?: string | null;
+          budget_minor?: number | null;
+          cover?: string | null;
           created_at?: string;
+          currency?: string;
           destination: string;
           end_date: string;
+          has_cover?: never;
           id?: string;
           owner_id?: string;
+          revision?: number;
           start_date: string;
+          stops?: string[];
+          theme?: string;
           time_zone: string;
           title: string;
         };
         Update: {
           archived_at?: string | null;
+          budget_minor?: number | null;
+          cover?: string | null;
           created_at?: string;
+          currency?: string;
           destination?: string;
           end_date?: string;
+          has_cover?: never;
           id?: string;
           owner_id?: string;
+          revision?: number;
           start_date?: string;
+          stops?: string[];
+          theme?: string;
           time_zone?: string;
           title?: string;
         };
@@ -112,7 +133,18 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      copy_trip: {
+        Args: { expected_revision: number; source_id: string };
+        Returns: string;
+      };
+      trip_roster: {
+        Args: { target: string };
+        Returns: {
+          is_self: boolean;
+          member_name: string;
+          member_role: Database["public"]["Enums"]["trip_role"];
+        }[];
+      };
     };
     Enums: {
       trip_role: "owner" | "editor" | "viewer";
