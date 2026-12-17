@@ -10,7 +10,7 @@ export async function itinerary(id: string) {
   for (;;) {
     const { data, error } = await client
       .from("activities")
-      .select("*")
+      .select("*,reservations(id,name)")
       .eq("trip_id", id)
       .order("day")
       .order("position")

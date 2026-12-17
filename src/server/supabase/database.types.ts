@@ -224,6 +224,270 @@ export type Database = {
         };
         Relationships: [];
       };
+      reservation_files: {
+        Row: {
+          bytes: number;
+          filename: string;
+          id: string;
+          mime: string;
+          reservation_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          bytes: number;
+          filename: string;
+          id?: string;
+          mime: string;
+          reservation_id: string;
+        };
+        Update: {
+          bytes?: number;
+          filename?: string;
+          id?: string;
+          mime?: string;
+          reservation_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "reservation_files_reservation_id_fkey";
+            columns: ["reservation_id"];
+            isOneToOne: false;
+            referencedRelation: "reservations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      reservations: {
+        Row: {
+          activity_id: string | null;
+          address: string | null;
+          confirmation: string | null;
+          cost_minor: number | null;
+          creator: string | null;
+          currency: string;
+          ends_local: string | null;
+          id: string;
+          kind: string;
+          name: string;
+          notes: string | null;
+          revision: number;
+          shared: boolean;
+          starts_local: string;
+          trip_id: string;
+          website: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          activity_id?: string | null;
+          address?: string | null;
+          confirmation?: string | null;
+          cost_minor?: number | null;
+          creator?: string | null;
+          currency: string;
+          ends_local?: string | null;
+          id?: string;
+          kind: string;
+          name: string;
+          notes?: string | null;
+          revision?: number;
+          shared?: boolean;
+          starts_local: string;
+          trip_id: string;
+          website?: string | null;
+        };
+        Update: {
+          activity_id?: string | null;
+          address?: string | null;
+          confirmation?: string | null;
+          cost_minor?: number | null;
+          creator?: string | null;
+          currency?: string;
+          ends_local?: string | null;
+          id?: string;
+          kind?: string;
+          name?: string;
+          notes?: string | null;
+          revision?: number;
+          shared?: boolean;
+          starts_local?: string;
+          trip_id?: string;
+          website?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "reservations_creator_fkey";
+            columns: ["creator"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reservations_trip_id_activity_id_fkey";
+            columns: ["trip_id", "activity_id"];
+            isOneToOne: false;
+            referencedRelation: "activities";
+            referencedColumns: ["trip_id", "id"];
+          },
+          {
+            foreignKeyName: "reservations_trip_id_fkey";
+            columns: ["trip_id"];
+            isOneToOne: false;
+            referencedRelation: "trips";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      stay_follows: {
+        Row: {
+          read_at: string;
+          user_id: string;
+          watch_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          read_at?: string;
+          user_id?: string;
+          watch_id: string;
+        };
+        Update: {
+          read_at?: string;
+          user_id?: string;
+          watch_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "stay_follows_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "stay_follows_watch_id_fkey";
+            columns: ["watch_id"];
+            isOneToOne: false;
+            referencedRelation: "stay_watches";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      stay_prices: {
+        Row: {
+          amount_minor: number;
+          observed_at: string;
+          previous_minor: number | null;
+          property_name: string;
+          watch_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_minor: number;
+          observed_at: string;
+          previous_minor?: number | null;
+          property_name: string;
+          watch_id: string;
+        };
+        Update: {
+          amount_minor?: number;
+          observed_at?: string;
+          previous_minor?: number | null;
+          property_name?: string;
+          watch_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "stay_prices_watch_id_fkey";
+            columns: ["watch_id"];
+            isOneToOne: false;
+            referencedRelation: "stay_watches";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      stay_searches: {
+        Row: {
+          checked_at: string | null;
+          created_at: string;
+          criteria: NonNullable<Json>;
+          guests: number;
+          id: string;
+          last_issue: string | null;
+          next_check: string;
+          offers: NonNullable<Json>;
+          rooms: number;
+          trip_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          checked_at?: string | null;
+          created_at?: string;
+          criteria: NonNullable<Json>;
+          guests: number;
+          id?: string;
+          last_issue?: string | null;
+          next_check?: string;
+          offers?: NonNullable<Json>;
+          rooms: number;
+          trip_id: string;
+        };
+        Update: {
+          checked_at?: string | null;
+          created_at?: string;
+          criteria?: NonNullable<Json>;
+          guests?: number;
+          id?: string;
+          last_issue?: string | null;
+          next_check?: string;
+          offers?: NonNullable<Json>;
+          rooms?: number;
+          trip_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "stay_searches_trip_id_fkey";
+            columns: ["trip_id"];
+            isOneToOne: false;
+            referencedRelation: "trips";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      stay_watches: {
+        Row: {
+          id: string;
+          monitoring: boolean;
+          name: string;
+          property: string;
+          revision: number;
+          search_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          monitoring?: boolean;
+          name: string;
+          property?: string;
+          revision?: number;
+          search_id: string;
+        };
+        Update: {
+          id?: string;
+          monitoring?: boolean;
+          name?: string;
+          property?: string;
+          revision?: number;
+          search_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "stay_watches_search_id_fkey";
+            columns: ["search_id"];
+            isOneToOne: false;
+            referencedRelation: "stay_searches";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       trip_members: {
         Row: {
           role: Database["public"]["Enums"]["trip_role"];
@@ -376,6 +640,22 @@ export type Database = {
         };
         Returns: string;
       };
+      manage_stay: {
+        Args: {
+          action: string;
+          adults?: number;
+          arrival?: string;
+          choice?: string;
+          code?: string;
+          departure?: string;
+          destination?: string;
+          expected?: number;
+          room_count?: number;
+          search?: string;
+          trip: string;
+        };
+        Returns: string;
+      };
       reserve_travel: {
         Args: {
           hour_left: number;
@@ -385,6 +665,27 @@ export type Database = {
           searches_left: number;
         };
         Returns: boolean;
+      };
+      schedule_booking: {
+        Args: {
+          booking: string;
+          expected: number;
+          trip: string;
+          trip_revision: number;
+        };
+        Returns: string;
+      };
+      stay_drops: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          amount_minor: number;
+          currency: string;
+          name: string;
+          observed_at: string;
+          previous_minor: number;
+          trip_id: string;
+          watch_id: string;
+        }[];
       };
       travel_allowance: {
         Args: Record<PropertyKey, never>;

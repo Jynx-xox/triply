@@ -7,7 +7,7 @@ import { normalize, parameters } from "../src/features/flights/model.ts";
 import { allowance, parseFare } from "../src/server/serpapi/parse.ts";
 import { minorUnits } from "../src/features/trips/model.ts";
 
-function localSQL(input) {
+export function localSQL(input) {
   execFileSync(
     "docker",
     [

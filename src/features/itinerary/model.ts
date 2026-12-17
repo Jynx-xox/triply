@@ -1,5 +1,7 @@
 import type { Tables } from "@/server/supabase/database.types";
-export type Activity = Tables<"activities">;
+export type Activity = Tables<"activities"> & {
+  reservations?: { id: string; name: string }[];
+};
 export const categories = [
   "General",
   "Attraction",

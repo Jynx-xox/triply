@@ -6,7 +6,7 @@ Triply is a personal travel planner with email authentication, private profiles 
 
 Sign in and choose **My trips → New trip**. Add up to 20 destinations in travel order, inclusive travel dates, a trip time zone, currency and an optional estimated budget. Choose a color theme or upload a JPEG, PNG or WebP up to 3 MB and 25 megapixels. Triply stores a cropped thumbnail and discards the original. Changing currency does not convert the amount.
 
-**All** excludes archived trips. Upcoming, ongoing and past are determined by the current date in each trip’s time zone. Owners can archive, restore and permanently delete trips. Editors can change details. Any member can duplicate the trip settings and cover as a new private trip without copying membership, activities or trackers. A roster shows display names and roles. Invitations, accommodation, reservations and expenses are still planned.
+**All** excludes archived trips. Upcoming, ongoing and past are determined by the current date in each trip’s time zone. Owners can archive, restore and permanently delete trips. Editors can change details. Any member can duplicate the trip settings and cover as a new private trip without copying membership, activities, trackers, reservations or attachments. A roster shows display names and roles. Invitations and expenses are still planned.
 
 ## Build an itinerary
 
@@ -26,6 +26,22 @@ Each successful check records the lowest usable price in the returned results. R
 
 Each member can follow a tracker. A drop from the previous successful observation creates an in-app alert, even above the target. The target marks affordable results separately. Changing search criteria starts a fresh comparison history. Changing only the target preserves it. Results are stale after 24 hours, when overdue, after an unsuccessful check or while inactive. See **Settings → Travel searches** for the shared allowance and last verification.
 
+## Compare accommodation
+
+Open **Accommodation** on a trip. Owners and editors can save a destination, 1–60 nights, up to 24 adults, 1–8 rooms and the currency. A configured search checks prices immediately, subject to the same cooldown and allowance as flights. Without credentials you can still save criteria for later.
+
+The [Google Hotels API](https://serpapi.com/google-hotels-api) accepts adults without a room-count field. Triply divides adults evenly and searches for the occupancy of the fullest room, with at least one adult in each room and at most six. Three adults in two rooms therefore request a two-adult quote. Prices cover **one room for the full stay** including taxes and fees. Confirm rates and availability for all rooms separately.
+
+Use **Save option** to compare properties in your trip. **Monitor & notify** enables scheduled checks and your own alerts for the search minimum or a specific saved property. A property is tracked by its provider identity within the original search. Only the first results page is checked. If the property is missing or its tax-inclusive total is absent, the previous history stays available. A manual refresh checks all saved options for that search. Each member can mute or read their alerts independently.
+
+## Manage reservations
+
+Choose **Reservations → Add reservation** for a flight, hotel, car rental, train, bus, restaurant or activity. Use the trip time zone. The dashboard lists the next three visible bookings. Select an existing activity to link it and optionally fill empty fields. For a shared booking within the trip dates, **Add to itinerary** creates a linked activity with its name, location and start time. End times less than a day later carry over too. Editing either record keeps the link without overwriting the other record.
+
+By default the creator and trip owner can see the booking and files. Check **Share reservation and files** to let all current trip members read them, including viewers. Only the owner and creating editor can make changes. Removing access cannot recall a downloaded copy.
+
+After saving, expand **Documents** to attach PDFs, JPEGs, PNGs or WebP images. Limits are 2 MB per file, 16 megapixels per image, 3 files per booking, 10 per trip and 100 per project. Images are re-encoded. PDF checks are structural and do not guarantee a safe document. Only open trusted files. Downloads go through the authenticated application. Remove files before deleting a reservation or trip so Storage can delete the underlying objects. No OCR service or additional credential is required.
+
 Read [PRD.md](PRD.md) for scope, [AGENTS.md](AGENTS.md) for engineering rules and [DEVELOPMENT.md](DEVELOPMENT.md) for testing and Git.
 
 ## Run locally without a hosted account
@@ -36,7 +52,7 @@ Use Node.js 24, npm 11 and a running Docker engine. The Supabase CLI runs Postgr
 2. Start the local stack. The first start downloads containers and applies migrations. Keep the terminal output private. It can include local administrative credentials.
 
    ```sh
-   npx --yes supabase@3.7.0 start -x realtime,storage-api,imgproxy,studio,edge-runtime,logflare,vector,supavisor
+   npx --yes supabase@3.7.0 start -x realtime,imgproxy,studio,edge-runtime,logflare,vector,supavisor
    ```
 
 3. On an existing stack apply pending changes with `npx --yes supabase@3.7.0 migration up --local`. If missing, copy `.env.example` to `.env.local` (PowerShell `Copy-Item .env.example .env.local`). Set the three variables below. Use `npx --yes supabase@3.7.0 status` to retrieve the **publishable** key privately. Never copy a secret or service-role key.
@@ -57,13 +73,15 @@ Only the Next.js server reads these values. Do not use `NEXT_PUBLIC_`, paste key
 Skip these steps for local development. No project is provisioned by the app.
 
 1. Sign in to the [Supabase dashboard](https://supabase.com/dashboard). Check the organization's [Free plan allowances](https://supabase.com/pricing), current usage and available project slots. Select a **Free** organization, choose **New project**, set a database password in a password manager and select a nearby region. Stop if billing, a trial or an upgrade is required. Keep automatic upgrades and paid add-ons off.
-2. Open **SQL Editor → New query**. Apply missing migrations once in order, including their transactions. Start with [identity and trips](supabase/migrations/20261217120000_identity_and_trips.sql), [trip management](supabase/migrations/20261217160000_trip_management.sql) and [itinerary](supabase/migrations/20261217190000_itinerary.sql). Then apply [flight monitoring](supabase/migrations/20261217210000_flight_monitoring.sql), [flight alerts](supabase/migrations/20261217211000_flight_alerts.sql), [fare publication](supabase/migrations/20261217212000_flight_publication.sql) and [flight guards](supabase/migrations/20261217213000_flight_guards.sql). Verify RLS on all public tables. Manual SQL does not populate the CLI migration ledger. Do not replay it with a linked CLI.
+2. Open **SQL Editor → New query**. Apply missing migrations once in order, including their transactions. Start with [identity and trips](supabase/migrations/20261217120000_identity_and_trips.sql), [trip management](supabase/migrations/20261217160000_trip_management.sql) and [itinerary](supabase/migrations/20261217190000_itinerary.sql). Then apply [flight monitoring](supabase/migrations/20261217210000_flight_monitoring.sql), [flight alerts](supabase/migrations/20261217211000_flight_alerts.sql), [fare publication](supabase/migrations/20261217212000_flight_publication.sql) and [flight guards](supabase/migrations/20261217213000_flight_guards.sql). Next apply [reservations and private Storage](supabase/migrations/20261217230000_reservations.sql), [accommodation and the shared scheduler](supabase/migrations/20261217231000_accommodation.sql) and [itinerary linking](supabase/migrations/20261217232000_booking_activity.sql). Verify RLS on all public tables. Under **Storage → Buckets**, verify that `triply-documents` is private with a 2,000,000-byte limit. Never enable public access. Manual SQL does not populate the CLI migration ledger. Do not replay it with a linked CLI.
 3. Under **Authentication → Sign In / Providers**, enable email and password, new signups and email confirmation. Disable anonymous sign-ins. Set minimum password length to 10, email OTP length to 8 digits and expiry to 900 seconds. Keep Auth rate limits enabled. Set **URL Configuration → Site URL** to the exact app origin.
 4. Under **Authentication → Emails → Templates**, replace **Confirm signup** with [confirmation.html](supabase/templates/confirmation.html) and **Reset password** with [recovery.html](supabase/templates/recovery.html). Save both. The forms expect the numeric `{{ .Token }}` value. Default link templates will not work.
 5. In **Connect** or **Project Settings → API Keys**, locate the project URL and publishable key. Set them only in the server environment as described above. For local testing with hosted Supabase keep the local app origin. For Vercel use a personal Hobby project and scope variables to the intended environment. Restart or rebuild after changes.
 6. Verify signup, logout, login and recovery with a permitted mailbox. The [built-in Supabase email service](https://supabase.com/docs/guides/auth/auth-smtp) is rate limited and restricted to project team addresses. Do not grant administrative access to travelers for mail delivery. Use the local inbox for multi-user testing. External signups require separately verified, free-only SMTP capacity. No external SMTP service is configured.
 
 ## Enable flight checks on a personal deployment
+
+These same steps enable accommodation checks. Existing flight installations reuse the same key, Vault entries, job and endpoint. Pause the job before upgrading, apply the three new migrations in order, deploy the matching code and resume it after verifying free capacity. Do not create a second schedule. Check [Supabase usage](https://supabase.com/dashboard) before accepting uploads. The private bucket can use up to 200 MB of the account's shared storage budget. Allow room for other projects and download traffic.
 
 The migrations install an **inactive** Supabase Cron job. Leave it off and both optional variables blank to disable all SerpApi access. Setup requires one production database for the entire application.
 
@@ -81,7 +99,7 @@ The migrations install an **inactive** Supabase Cron job. Leave it off and both 
 
 Each tick processes at most one due search. Equivalent trackers share a result for one hour. Manual refresh is limited to once per user per five minutes and repeat attempts on the same query wait at least 15 minutes. Automatic intervals start at four hours and grow with demand and limited capacity. Archived and ended trips and past UTC departure dates are skipped.
 
-Triply verifies the free plan and balance through the [non-billable Account API](https://serpapi.com/account-api) before reserving each [flight search](https://serpapi.com/google-flights-api). Missing or unverifiable account data stops searches. All travel attempts, including retries and failures, count toward **225 per provider period** and **45 per rolling hour**. At least 25 monthly and five hourly searches are held back from the provider balance. A second 225-attempt limit over 32 rolling days can delay replenishment after renewal. Keep other environments disconnected.
+Triply verifies the free plan and balance through the [non-billable Account API](https://serpapi.com/account-api) before reserving each [flight](https://serpapi.com/google-flights-api) or [hotel](https://serpapi.com/google-hotels-api) search. Missing or unverifiable account data stops searches. All travel attempts, including retries and failures, count toward **225 per provider period** and **45 per rolling hour**. At least 25 monthly and five hourly searches are held back from the provider balance. A second 225-attempt limit over 32 rolling days can delay replenishment after renewal. Keep other environments disconnected.
 
 ## Commands
 

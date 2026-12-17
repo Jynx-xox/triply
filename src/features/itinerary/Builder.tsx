@@ -46,10 +46,12 @@ const views = [
 const pageSize = 14;
 
 export function Builder({
+  target,
   trip,
   rows,
   editable,
 }: {
+  target?: string;
   trip: Schedule;
   rows: Activity[];
   editable: boolean;
@@ -60,7 +62,9 @@ export function Builder({
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [view, setView] = useState("Timeline");
-  const [focus, choose] = useState(trip.start_date);
+  const [focus, choose] = useState(
+    rows.find((a) => a.id === target)?.day ?? trip.start_date,
+  );
   const selected =
     focus < trip.start_date || focus > trip.end_date ? trip.start_date : focus;
   const [query, search] = useState("");
@@ -135,6 +139,7 @@ export function Builder({
     const items = byDay.get(day) ?? [];
     return (
       <Day
+        target={target}
         key={day}
         day={day}
         rows={items}

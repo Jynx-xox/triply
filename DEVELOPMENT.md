@@ -34,6 +34,16 @@ Trip members read current observations through RLS. Use `manage_flight` for memb
 
 The manual endpoint verifies origin, session, trip role and tracker. The scheduled endpoint accepts only the configured job bearer secret. Both use the same worker, which claims a two-minute database lease, checks the provider account and commits a reservation before one bounded outbound search. Publish only under the matching lease. A crash consumes any reservation and leaves the lease to expire. Never bypass the shared ledger for new engines, retries, additional result pages or return-leg details. Preserve the 32-day guard across provider renewal changes and do not issue a search if allowance verification fails.
 
+## Accommodation and reservations
+
+After the flight migrations apply `20261217230000_reservations.sql`, `20261217231000_accommodation.sql` and `20261217232000_booking_activity.sql` in that order. Restart the local stack using the README command if it was started without Storage. No new environment variables are needed. Migrations are forward-only. To roll back functionality, disable the scheduler and use a corrective migration, retaining existing data and provider reservations.
+
+The existing flight-named RPCs and Cron job service both engines. `private.travel_queue` selects the oldest eligible search. A stay with no monitored options is eligible only for a manual check. Destination, dates, adults in the fullest room and currency form its provider key. Party and room counts remain on the trip. The worker stores only normalized totals, hashed property identities, names and optional ratings. Missing results never create a zero price. An empty property identifier tracks the lowest comparable search total.
+
+Reservations use wall times in the trip zone and a composite foreign key that prevents links across trips. Their own revision protects edits. `schedule_booking` requires a shared, unlinked reservation and the trip revision, and uses the existing activity transaction. File visibility follows booking visibility under RLS. The upload path reserves a bounded slot under a transaction lock and uses its opaque ID as the Storage key. Delete objects through the Storage API before deleting metadata. If a transfer is interrupted, remove any incomplete attachment from the booking and retry. Never make the bucket public.
+
+The local suite exercises cache reuse, quota exhaustion across engines, missing prices, alert read state, private and shared Storage access, revocation, PDF downloads, upload limits, itinerary links in both directions and mobile layouts. Keep fixtures confined to the local test stack.
+
 ## Itinerary persistence
 
 Apply `20261217190000_itinerary.sql` after the trip management migration. The table is read-only for clients under membership RLS. Send writes through the same-origin Next.js activity endpoint. Its caller-scoped client invokes `change_activity`, a fixed-search-path function that checks the caller's membership, locks the trip and membership, and requires the displayed trip revision. All trip and itinerary writes use the same revision. A stale request gets a conflict response and cannot overwrite a newer change.

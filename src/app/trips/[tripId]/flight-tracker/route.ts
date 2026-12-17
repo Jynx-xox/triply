@@ -3,7 +3,7 @@ import { configuration } from "@/server/supabase/client";
 import { tripAccess, validId } from "@/server/trips";
 import { normalize, states } from "@/features/flights/model";
 import { minorUnits } from "@/features/trips/model";
-import { runFlight } from "@/server/serpapi/worker";
+import { runTravel } from "@/server/serpapi/worker";
 
 export const maxDuration = 45;
 function fail(error: string, status = 400) {
@@ -40,7 +40,7 @@ export async function POST(
       .maybeSingle();
     if (!data || data.paused || data.revision !== expected)
       return fail("Tracker unavailable. Reload to check its status.", 409);
-    const state = await runFlight({ client, id: watch });
+    const state = await runTravel({ client, id: watch });
     return Response.json({ message: states[state] ?? "Check unavailable." });
   }
   const editing = action === "create" || action === "edit";
