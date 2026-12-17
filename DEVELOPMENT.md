@@ -1,0 +1,40 @@
+# Developing Triply
+
+Use [README.md](README.md) for local setup. Keep the application on the local stack for integration work. Never run tests against hosted accounts.
+
+## Change workflow
+
+1. Fetch `origin`, check `git status` and branch from current `main` for a focused change. Preserve existing user edits.
+2. Keep SQL migrations under `supabase/migrations`. Add a new timestamped file for each schema change. Apply pending migrations locally with `npx --yes supabase@3.7.0 migration up --local`. Never reset a shared database.
+3. Regenerate `src/server/supabase/database.types.ts` from the local schema. In PowerShell run `npx --yes supabase@3.7.0 gen types typescript --local --schema public | Set-Content -Encoding utf8 src/server/supabase/database.types.ts`. Format the result and review it.
+4. Run the checks below. Review the staged diff, confirm `.env.local` is ignored and scan for secrets. Commit a focused change. Push the branch when requested and use a normal review and merge. Never force push.
+
+## Local verification
+
+Start the local stack and configure `.env.local` per the README. Leave port 3000 free. The test command starts and stops the built Next.js server automatically.
+
+```sh
+npm run check
+npx playwright-core install chromium
+npm run test:local
+```
+
+Skip the browser download if `TEST_CHROMIUM` points to an installed compatible Chromium executable. Tests create disposable accounts and mail in the local stack only. They leave local Auth users for inspection. Repeated runs can hit Auth rate limits. Wait for the limit to reset instead of disabling protection.
+
+- The browser test uses real form submissions, Mailpit codes, a fresh browser context with persisted HTTP-only cookies, profile edits, dark mode, logout, old and new passwords, protected routes and a cross-origin rejection.
+- The database test uses four independent signed-in clients and one anonymous client through PostgREST. It checks isolation, forgery attempts, owner-only operations, editor updates, viewer restrictions, immediate revocation and deletion. Run this suite again after every policy change.
+
+## Boundaries
+
+`src/proxy.ts` refreshes session cookies. Server pages and mutations verify identity through Supabase Auth independently. Form POSTs require the exact configured Origin. Private responses use no-store caching. The theme preference is separate from authentication. Auth codes are submitted by POST and never carried in URLs.
+
+The Auth insert trigger creates a private profile. The trip insert trigger creates the owner membership from the server identity. Column grants prevent changing ownership or rewriting membership IDs. A private, fixed-search-path role lookup avoids recursive RLS. Keep the private schema outside the Data API.
+
+| Action | Owner | Editor | Viewer | Nonmember |
+| --- | --- | --- | --- | --- |
+| Read trip and roster | Yes | Yes | Yes | No |
+| Update trip content | Yes | Yes | No | No |
+| Manage non-owner memberships | Yes | No | No | No |
+| Delete trip | Yes | No | No | No |
+
+Each account can only read and edit its own profile. Membership never grants access to another profile. Only the display name is editable. The signed-in identity supplies the profile ID.

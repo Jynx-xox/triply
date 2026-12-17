@@ -1,6 +1,6 @@
 # Triply product requirements
 
-**Status** — Planning. The current milestone covers project setup and documentation only. All user journeys below are future work. The proposed defaults make the requirements testable and can be revised before each milestone.
+**Status** — The first milestone includes email authentication, profiles, account settings, a protected trip list and database membership policies. Trip management, invitations and the remaining planning tools are future work.
 
 ## Purpose and audience
 
@@ -19,6 +19,8 @@ Success means a traveler can answer four questions from a phone. What happens ne
 ## Planned releases and acceptance criteria
 
 ### 1. Private trips and collaboration
+
+Registration and password recovery use single-use email codes. Users can sign in again after signing out, resume a session on the same browser, edit their display name and select a light or dark theme. Protected pages require a verified identity. A new account starts with an empty trip list.
 
 | Capability | Acceptance criteria |
 | --- | --- |
