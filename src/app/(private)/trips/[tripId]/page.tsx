@@ -16,7 +16,6 @@ import { upcomingBookings } from "@/server/reservations";
 import { wallTime } from "@/features/reservations/model";
 import { label } from "@/features/itinerary/model";
 import { dates, locations, phase } from "@/features/trips/model";
-import { planned } from "@/features/trips/sections";
 import { TripActions } from "@/features/trips/TripActions";
 import { Cover } from "@/features/trips/Cover";
 
@@ -189,24 +188,10 @@ export default async function Overview({
           Accommodation <ArrowRight size={16} />
         </Link>
       </div>
-      <section>
-        <h2 className="mb-3 text-sm font-bold text-muted-foreground">
-          Planned sections · Not yet available
-        </h2>
-        <div className="flex flex-wrap gap-2">
-          {planned.map(({ path, title, icon: Icon }) => (
-            <Link
-              className="trip-button"
-              key={path}
-              href={"/trips/" + tripId + "/" + path}
-              prefetch={false}
-            >
-              <Icon size={16} />
-              {title}
-            </Link>
-          ))}
-        </div>
-      </section>
+      <Link href={"/trips/" + tripId + "/expenses"} className="trip-button">
+        <Wallet size={16} />
+        Budget and expenses <ArrowRight size={16} />
+      </Link>
     </div>
   );
 }

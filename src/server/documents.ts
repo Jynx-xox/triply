@@ -7,7 +7,7 @@ type Client = NonNullable<Awaited<ReturnType<typeof session>>>["client"];
 const bucket = "triply-documents";
 const maxBytes = 2000000;
 
-async function validate(file: File) {
+export async function validate(file: File) {
   if (!file.size || file.size > maxBytes) return null;
   const bytes = Buffer.from(await file.arrayBuffer());
   if (file.type === "application/pdf" && /\.pdf$/i.test(file.name)) {

@@ -90,7 +90,7 @@ export async function POST(request: Request) {
         .maybeSingle();
       if (action === "delete" && error?.code === "23503")
         return fail(
-          "Remove the documents from Reservations before deleting this trip.",
+          "Remove booking documents and expense receipts before deleting this trip.",
           409,
         );
       if (error || !data) return conflict();
@@ -165,6 +165,10 @@ export async function POST(request: Request) {
           .eq("id", id)
           .eq("revision", revision);
   const { data, error } = await query.select("id").maybeSingle();
+  if (error?.code === "23514" && action === "edit")
+    return fail(
+      "Keep the current trip currency while expenses or category estimates exist.",
+    );
   if (error)
     return fail(
       "Couldn’t save this trip. Check your details and permissions.",

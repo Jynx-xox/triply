@@ -44,6 +44,12 @@ Reservations use wall times in the trip zone and a composite foreign key that pr
 
 The local suite exercises cache reuse, quota exhaustion across engines, missing prices, alert read state, private and shared Storage access, revocation, PDF downloads, upload limits, itinerary links in both directions and mobile layouts. Keep fixtures confined to the local test stack.
 
+## Expense verification
+
+Apply `20261218010000_expenses.sql` after booking activity linking. Keep the existing private bucket. Expense and receipt reads require membership. Owners and editors write entries, with expense revisions for edits and the trip revision for budget changes. Traveler IDs belong to one trip and survive membership removal for historical accounting. Revoke access by removing membership.
+
+The pure rules in `src/features/expenses/math.ts` use integer minor units, exact decimal rates and BigInt intermediates. Round once to the nearest trip minor unit, with halves rounded up. Allocate that total by largest fractional remainder, breaking ties by ascending traveler ID. Percentages use basis points. Positive balances are credits. Match largest outstanding debts to credits in deterministic order. Recorded transfers reduce balances without changing expenditure. Run `npm run test:local` for conversion, split conservation, suggested payments, browser and receipt isolation tests.
+
 ## Itinerary persistence
 
 Apply `20261217190000_itinerary.sql` after the trip management migration. The table is read-only for clients under membership RLS. Send writes through the same-origin Next.js activity endpoint. Its caller-scoped client invokes `change_activity`, a fixed-search-path function that checks the caller's membership, locks the trip and membership, and requires the displayed trip revision. All trip and itinerary writes use the same revision. A stale request gets a conflict response and cannot overwrite a newer change.

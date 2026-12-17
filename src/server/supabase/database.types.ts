@@ -84,6 +84,70 @@ export type Database = {
           },
         ];
       };
+      expenses: {
+        Row: {
+          amount_minor: number;
+          base_currency: string;
+          category: string;
+          currency: string;
+          description: string;
+          id: string;
+          method: string;
+          payer: string;
+          rate: string;
+          revision: number;
+          spent_on: string;
+          trip_id: string;
+          weights: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_minor: number;
+          base_currency: string;
+          category: string;
+          currency: string;
+          description: string;
+          id?: string;
+          method: string;
+          payer: string;
+          rate: string;
+          revision?: number;
+          spent_on: string;
+          trip_id: string;
+          weights: NonNullable<Json>;
+        };
+        Update: {
+          amount_minor?: number;
+          base_currency?: string;
+          category?: string;
+          currency?: string;
+          description?: string;
+          id?: string;
+          method?: string;
+          payer?: string;
+          rate?: string;
+          revision?: number;
+          spent_on?: string;
+          trip_id?: string;
+          weights?: NonNullable<Json>;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "expenses_trip_id_fkey";
+            columns: ["trip_id"];
+            isOneToOne: false;
+            referencedRelation: "trips";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "expenses_trip_id_payer_fkey";
+            columns: ["trip_id", "payer"];
+            isOneToOne: false;
+            referencedRelation: "travelers";
+            referencedColumns: ["trip_id", "id"];
+          },
+        ];
+      };
       flight_follows: {
         Row: {
           read_at: string;
@@ -223,6 +287,36 @@ export type Database = {
           id?: string;
         };
         Relationships: [];
+      };
+      receipts: {
+        Row: {
+          bytes: number;
+          expense_id: string;
+          id: string;
+          mime: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          bytes: number;
+          expense_id: string;
+          id?: string;
+          mime: string;
+        };
+        Update: {
+          bytes?: number;
+          expense_id?: string;
+          id?: string;
+          mime?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "receipts_expense_id_fkey";
+            columns: ["expense_id"];
+            isOneToOne: true;
+            referencedRelation: "expenses";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       reservation_files: {
         Row: {
@@ -488,6 +582,36 @@ export type Database = {
           },
         ];
       };
+      travelers: {
+        Row: {
+          id: string;
+          member: string | null;
+          name: string;
+          trip_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          member?: string | null;
+          name: string;
+          trip_id: string;
+        };
+        Update: {
+          id?: string;
+          member?: string | null;
+          name?: string;
+          trip_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "travelers_trip_id_fkey";
+            columns: ["trip_id"];
+            isOneToOne: false;
+            referencedRelation: "trips";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       trip_members: {
         Row: {
           role: Database["public"]["Enums"]["trip_role"];
@@ -531,6 +655,7 @@ export type Database = {
           currency: string;
           destination: string;
           end_date: string;
+          estimates: NonNullable<Json>;
           has_cover: boolean | null;
           id: string;
           owner_id: string;
@@ -550,6 +675,7 @@ export type Database = {
           currency?: string;
           destination: string;
           end_date: string;
+          estimates?: NonNullable<Json>;
           has_cover?: never;
           id?: string;
           owner_id?: string;
@@ -568,6 +694,7 @@ export type Database = {
           currency?: string;
           destination?: string;
           end_date?: string;
+          estimates?: NonNullable<Json>;
           has_cover?: never;
           id?: string;
           owner_id?: string;

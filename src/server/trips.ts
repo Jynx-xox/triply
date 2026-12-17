@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { requireAccount } from "@/server/session";
 
 export const columns =
-  "id,title,destination,stops,start_date,end_date,time_zone,theme,currency,budget_minor,archived_at,has_cover,revision";
+  "id,title,destination,stops,start_date,end_date,time_zone,theme,currency,budget_minor,estimates,archived_at,has_cover,revision";
 export function validId(id: string) {
   return /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id);
 }

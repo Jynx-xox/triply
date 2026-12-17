@@ -1,6 +1,6 @@
 # Triply product requirements
 
-**Status** — Email authentication, profiles, settings, trip management, member rosters, interactive itineraries, reservations, private attachments and optional flight and accommodation tracking are implemented. Invitations and expenses remain future work. Unfinished sections are labeled and do not contribute placeholder dashboard totals.
+**Status** — Email authentication, profiles, settings, trip management, member rosters, interactive itineraries, reservations, private attachments and optional flight and accommodation tracking are implemented. Trip budgets, expense splits, receipts and recorded settlements are implemented. Invitations remain future work. Unfinished sections are labeled and do not contribute placeholder dashboard totals.
 
 ## Purpose and audience
 
@@ -32,7 +32,7 @@ Registration and password recovery use single-use email codes. Users can sign in
 
 - **Itinerary** — Add, edit, remove, move and reorder activities by day. Include places, notes and optional start and end times with local zones. Support overnight journeys and flag overlaps. Provide touch and keyboard controls for reordering. The ordered list works when the Leaflet map is unavailable. Map pins use saved coordinates and show OpenStreetMap attribution.
 - **Reservations and documents** — Link a flight, stay or other booking to itinerary entries. Store confirmation details and optional private attachments. Allow explicit sharing with authorized trip members. Reject unsupported or oversized files before upload. An unauthorized traveler cannot retrieve a file by guessing its path. Removing a file removes access and cleans up storage.
-- **Expenses** — Record payer, amount, currency, date and participants. Split equally or by specified amounts. Shares must sum to the expense, including rounding remainders. Show balances per currency and record settlements without moving money. Editing or deleting an expense recalculates balances. Across participants the net sum is zero for each currency.
+- **Expenses** — Record payer, amount, currency, date and participants. Split equally, by exact amounts or by percentages. Preserve manual exchange rates and compare original charges in the trip currency. Shares must sum to the expense, including rounding remainders. Show net balances and suggested transfers in trip currency and record settlements without moving money. Editing or deleting an expense recalculates balances. Across participants the net sum is zero for each currency.
 
 ### 3. Price tracking and notifications
 
