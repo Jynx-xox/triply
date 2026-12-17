@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Notice } from "@/components/Notice";
 import { Form, Field } from "@/components/ui/Form";
 import { requireAccount } from "@/server/session";
+import { Allowance } from "@/features/flights/Allowance";
 
 export default async function Settings({
   searchParams,
@@ -21,6 +22,7 @@ export default async function Settings({
         <h2 className="mb-3 text-xl font-bold">Security</h2>
         <Link href="/forgot">Reset password by email</Link>
       </div>
+      <Allowance />
     </section>
   );
 }

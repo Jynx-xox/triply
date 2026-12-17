@@ -134,7 +134,15 @@
     @apply block;
   }
   .trip-editor
-    :is(input:not([type="radio"], [type="hidden"], [type="file"]), select) {
+    :is(
+      input:not(
+        [type="radio"],
+        [type="hidden"],
+        [type="file"],
+        [type="checkbox"]
+      ),
+      select
+    ) {
     @apply block min-h-12 w-full min-w-0 rounded-xl border border-input bg-background px-3 text-base font-medium focus:outline-2 focus:outline-primary;
   }
   .trip-editor label :is(input:not([type="radio"]), select) {

@@ -26,6 +26,14 @@ Skip the browser download if `TEST_CHROMIUM` points to an installed compatible C
 - The trip browser scenario exercises the trip lifecycle, upload and removal, private image access, archive cancellation, all dashboard routes, invalid dates, stale writes and direct requests from nonmembers, viewers and editors. Pure checks cover calendar boundaries and currency precision.
 - Itinerary tests use simultaneous database requests to verify revision conflicts and role-based access, including revocation. They cover overnight activities, the spring daylight-saving gap, displaced activities and ordering. The Chromium scenario intercepts and blocks OpenStreetMap tiles, exercises the picker, pointer dragging and keyboard moves, and verifies the saved plan after a new sign-in.
 
+## Flight monitoring
+
+Apply all four flight migrations in timestamp order. Keep the local Cron job disabled, Vault unconfigured and both optional environment variables empty. The local test command requires Docker access to `supabase_db_triply`. It runs [transaction tests](tests/flight-worker.sql) inside a rollback with a disposable Vault secret, checks normalization and partial responses, and exercises tracker controls, read access, revocation, chart rendering and personal alerts in the local application. Price fixtures exist only in tests. Never use a live provider key for verification.
+
+Trip members read current observations through RLS. Use `manage_flight` for membership-checked, revision-checked writes, including each member’s own notification preferences. A change in canonical search parameters creates a new baseline. The read cursor and a unique observation per tracker and timestamp prevent repeat alerts. A target-only edit preserves the baseline.
+
+The manual endpoint verifies origin, session, trip role and tracker. The scheduled endpoint accepts only the configured job bearer secret. Both use the same worker, which claims a two-minute database lease, checks the provider account and commits a reservation before one bounded outbound search. Publish only under the matching lease. A crash consumes any reservation and leaves the lease to expire. Never bypass the shared ledger for new engines, retries, additional result pages or return-leg details. Preserve the 32-day guard across provider renewal changes and do not issue a search if allowance verification fails.
+
 ## Itinerary persistence
 
 Apply `20261217190000_itinerary.sql` after the trip management migration. The table is read-only for clients under membership RLS. Send writes through the same-origin Next.js activity endpoint. Its caller-scoped client invokes `change_activity`, a fixed-search-path function that checks the caller's membership, locks the trip and membership, and requires the displayed trip revision. All trip and itinerary writes use the same revision. A stale request gets a conflict response and cannot overwrite a newer change.

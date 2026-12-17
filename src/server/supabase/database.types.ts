@@ -84,6 +84,127 @@ export type Database = {
           },
         ];
       };
+      flight_follows: {
+        Row: {
+          read_at: string;
+          tracker_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          read_at?: string;
+          tracker_id: string;
+          user_id?: string;
+        };
+        Update: {
+          read_at?: string;
+          tracker_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "flight_follows_tracker_id_fkey";
+            columns: ["tracker_id"];
+            isOneToOne: false;
+            referencedRelation: "flight_trackers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "flight_follows_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      flight_prices: {
+        Row: {
+          amount_minor: number;
+          baseline: string;
+          details: NonNullable<Json>;
+          observed_at: string;
+          previous_minor: number | null;
+          tracker_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_minor: number;
+          baseline: string;
+          details: NonNullable<Json>;
+          observed_at: string;
+          previous_minor?: number | null;
+          tracker_id: string;
+        };
+        Update: {
+          amount_minor?: number;
+          baseline?: string;
+          details?: NonNullable<Json>;
+          observed_at?: string;
+          previous_minor?: number | null;
+          tracker_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "flight_prices_tracker_id_fkey";
+            columns: ["tracker_id"];
+            isOneToOne: false;
+            referencedRelation: "flight_trackers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      flight_trackers: {
+        Row: {
+          baseline: string;
+          checked_at: string | null;
+          created_at: string;
+          criteria: NonNullable<Json>;
+          id: string;
+          last_issue: string | null;
+          next_check: string;
+          paused: boolean;
+          revision: number;
+          target_minor: number;
+          trip_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          baseline?: string;
+          checked_at?: string | null;
+          created_at?: string;
+          criteria: NonNullable<Json>;
+          id?: string;
+          last_issue?: string | null;
+          next_check?: string;
+          paused?: boolean;
+          revision?: number;
+          target_minor: number;
+          trip_id: string;
+        };
+        Update: {
+          baseline?: string;
+          checked_at?: string | null;
+          created_at?: string;
+          criteria?: NonNullable<Json>;
+          id?: string;
+          last_issue?: string | null;
+          next_check?: string;
+          paused?: boolean;
+          revision?: number;
+          target_minor?: number;
+          trip_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "flight_trackers_trip_id_fkey";
+            columns: ["trip_id"];
+            isOneToOne: false;
+            referencedRelation: "trips";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       profiles: {
         Row: {
           created_at: string;
@@ -218,9 +339,62 @@ export type Database = {
         };
         Returns: string;
       };
+      claim_flight: {
+        Args: { manual_id?: string; proof: string };
+        Returns: Json;
+      };
       copy_trip: {
         Args: { expected_revision: number; source_id: string };
         Returns: string;
+      };
+      finish_flight: {
+        Args: { job: string; outcome: string; proof: string; quote?: Json };
+        Returns: boolean;
+      };
+      flight_drops: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          amount_minor: number;
+          currency: string;
+          destination: string;
+          observed_at: string;
+          origin: string;
+          previous_minor: number;
+          tracker_id: string;
+          trip_id: string;
+        }[];
+      };
+      manage_flight: {
+        Args: {
+          action: string;
+          alerts?: boolean;
+          expected: number;
+          goal?: number;
+          params?: Json;
+          trip: string;
+          watch: string;
+        };
+        Returns: string;
+      };
+      reserve_travel: {
+        Args: {
+          hour_left: number;
+          job: string;
+          period_end: string;
+          proof: string;
+          searches_left: number;
+        };
+        Returns: boolean;
+      };
+      travel_allowance: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          blocked_until: string;
+          reason: string;
+          remaining: number;
+          renewal_date: string;
+          verified_at: string;
+        }[];
       };
       trip_roster: {
         Args: { target: string };
