@@ -3,6 +3,7 @@ import process from "node:process";
 import sharp from "sharp";
 import { exerciseFlights } from "./flights.mjs";
 import { exerciseBookings } from "./bookings.mjs";
+import { exerciseExpenses } from "./expenses.mjs";
 
 export async function exerciseTrips(page, owner, origin, other) {
   page.setDefaultTimeout(6000);
@@ -131,7 +132,8 @@ export async function exerciseTrips(page, owner, origin, other) {
   await screenshot("trip-mobile");
   await exerciseFlights(page, owner, origin, path, other);
   await exerciseBookings(page, owner, origin, path, other, bytes, fits);
-  for (const section of ["expenses", "members"]) {
+  await exerciseExpenses(page, owner, origin, path, other, bytes, fits);
+  for (const section of ["members"]) {
     await page.goto(origin + path + "/" + section);
     await page
       .getByText(section === "members" ? "Test traveler (you)" : /is planned/)
