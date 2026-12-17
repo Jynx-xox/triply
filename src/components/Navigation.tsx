@@ -20,7 +20,9 @@ export function Navigation() {
         <Link
           key={href}
           href={href}
-          aria-current={path === href ? "page" : undefined}
+          aria-current={
+            path === href || path.startsWith(href + "/") ? "page" : undefined
+          }
           className="flex flex-col items-center gap-2 rounded-xl px-3 py-3 aria-[current=page]:bg-muted md:flex-row"
         >
           <Icon size={20} />

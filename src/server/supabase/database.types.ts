@@ -9,6 +9,81 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      activities: {
+        Row: {
+          address: string | null;
+          category: Database["public"]["Enums"]["activity_category"];
+          cost_minor: number | null;
+          currency: string;
+          day: string | null;
+          description: string | null;
+          duration_minutes: number | null;
+          end_time: string | null;
+          ends_at: string | null;
+          id: string;
+          latitude: number | null;
+          longitude: number | null;
+          notes: string | null;
+          position: number;
+          start_time: string | null;
+          starts_at: string | null;
+          title: string;
+          trip_id: string;
+          website: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          address?: string | null;
+          category: Database["public"]["Enums"]["activity_category"];
+          cost_minor?: number | null;
+          currency: string;
+          day?: string | null;
+          description?: string | null;
+          duration_minutes?: number | null;
+          end_time?: string | null;
+          ends_at?: string | null;
+          id?: string;
+          latitude?: number | null;
+          longitude?: number | null;
+          notes?: string | null;
+          position: number;
+          start_time?: string | null;
+          starts_at?: string | null;
+          title: string;
+          trip_id: string;
+          website?: string | null;
+        };
+        Update: {
+          address?: string | null;
+          category?: Database["public"]["Enums"]["activity_category"];
+          cost_minor?: number | null;
+          currency?: string;
+          day?: string | null;
+          description?: string | null;
+          duration_minutes?: number | null;
+          end_time?: string | null;
+          ends_at?: string | null;
+          id?: string;
+          latitude?: number | null;
+          longitude?: number | null;
+          notes?: string | null;
+          position?: number;
+          start_time?: string | null;
+          starts_at?: string | null;
+          title?: string;
+          trip_id?: string;
+          website?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "activities_trip_id_fkey";
+            columns: ["trip_id"];
+            isOneToOne: false;
+            referencedRelation: "trips";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       profiles: {
         Row: {
           created_at: string;
@@ -65,35 +140,56 @@ export type Database = {
       trips: {
         Row: {
           archived_at: string | null;
+          budget_minor: number | null;
+          cover: string | null;
           created_at: string;
+          currency: string;
           destination: string;
           end_date: string;
+          has_cover: boolean | null;
           id: string;
           owner_id: string;
+          revision: number;
           start_date: string;
+          stops: string[];
+          theme: string;
           time_zone: string;
           title: string;
         };
         ComputedFields: never;
         Insert: {
           archived_at?: string | null;
+          budget_minor?: number | null;
+          cover?: string | null;
           created_at?: string;
+          currency?: string;
           destination: string;
           end_date: string;
+          has_cover?: never;
           id?: string;
           owner_id?: string;
+          revision?: number;
           start_date: string;
+          stops?: string[];
+          theme?: string;
           time_zone: string;
           title: string;
         };
         Update: {
           archived_at?: string | null;
+          budget_minor?: number | null;
+          cover?: string | null;
           created_at?: string;
+          currency?: string;
           destination?: string;
           end_date?: string;
+          has_cover?: never;
           id?: string;
           owner_id?: string;
+          revision?: number;
           start_date?: string;
+          stops?: string[];
+          theme?: string;
           time_zone?: string;
           title?: string;
         };
@@ -112,9 +208,37 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      change_activity: {
+        Args: {
+          expected_revision: number;
+          item: string;
+          operation: string;
+          payload: Json;
+          target: string;
+        };
+        Returns: string;
+      };
+      copy_trip: {
+        Args: { expected_revision: number; source_id: string };
+        Returns: string;
+      };
+      trip_roster: {
+        Args: { target: string };
+        Returns: {
+          is_self: boolean;
+          member_name: string;
+          member_role: Database["public"]["Enums"]["trip_role"];
+        }[];
+      };
     };
     Enums: {
+      activity_category:
+        | "Attraction"
+        | "Restaurant"
+        | "Transportation"
+        | "Accommodation"
+        | "Shopping"
+        | "General";
       trip_role: "owner" | "editor" | "viewer";
     };
     CompositeTypes: {
@@ -246,6 +370,14 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      activity_category: [
+        "Attraction",
+        "Restaurant",
+        "Transportation",
+        "Accommodation",
+        "Shopping",
+        "General",
+      ],
       trip_role: ["owner", "editor", "viewer"],
     },
   },

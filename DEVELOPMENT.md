@@ -23,6 +23,18 @@ Skip the browser download if `TEST_CHROMIUM` points to an installed compatible C
 
 - The browser test uses real form submissions, Mailpit codes, a fresh browser context with persisted HTTP-only cookies, profile edits, dark mode, logout, old and new passwords, protected routes and a cross-origin rejection.
 - The database test uses four independent signed-in clients and one anonymous client through PostgREST. It checks isolation, forgery attempts, owner-only operations, editor updates, viewer restrictions, immediate revocation and deletion. Run this suite again after every policy change.
+- The trip browser scenario exercises the trip lifecycle, upload and removal, private image access, archive cancellation, all dashboard routes, invalid dates, stale writes and direct requests from nonmembers, viewers and editors. Pure checks cover calendar boundaries and currency precision.
+- Itinerary tests use simultaneous database requests to verify revision conflicts and role-based access, including revocation. They cover overnight activities, the spring daylight-saving gap, displaced activities and ordering. The Chromium scenario intercepts and blocks OpenStreetMap tiles, exercises the picker, pointer dragging and keyboard moves, and verifies the saved plan after a new sign-in.
+
+## Itinerary persistence
+
+Apply `20261217190000_itinerary.sql` after the trip management migration. The table is read-only for clients under membership RLS. Send writes through the same-origin Next.js activity endpoint. Its caller-scoped client invokes `change_activity`, a fixed-search-path function that checks the caller's membership, locks the trip and membership, and requires the displayed trip revision. All trip and itinerary writes use the same revision. A stale request gets a conflict response and cannot overwrite a newer change.
+
+Positions are one-based within each local date or the single unscheduled group. The deferred unique constraint treats null dates as equal. Moves close the source gap before opening the final destination slot. A duplicate gets a new ID and the next position. A date edit appends to the new day. Shortening trip dates preserves displaced entries at the end of Unscheduled.
+
+Wall times are relative to the trip's IANA zone. PostgreSQL resolves actual instants for comparisons, including when the trip zone changes. A skipped local time fails validation. Repeated times use PostgreSQL's default standard-time interpretation. An earlier end time crosses midnight. A duration adds elapsed minutes instead. A start without a finish is treated as a point for overlap warnings. Unscheduled activities retain optional wall times without occupying a calendar interval.
+
+Only load Leaflet in the browser on explicit map use. Keep the visible attribution and origin-only tile referrer. Browser cache headers are respected. Do not add automated tile prefetches, address lookups or offline tile storage.
 
 ## Boundaries
 
@@ -34,7 +46,13 @@ The Auth insert trigger creates a private profile. The trip insert trigger creat
 | --- | --- | --- | --- | --- |
 | Read trip and roster | Yes | Yes | Yes | No |
 | Update trip content | Yes | Yes | No | No |
+| Duplicate as a new private trip | Yes | Yes | Yes | No |
+| Archive and restore | Yes | No | No | No |
 | Manage non-owner memberships | Yes | No | No | No |
 | Delete trip | Yes | No | No | No |
 
-Each account can only read and edit its own profile. Membership never grants access to another profile. Only the display name is editable. The signed-in identity supplies the profile ID.
+Each account can only read and edit its own profile row. The roster function exposes display names and roles to current members of that trip. Only the display name is editable. The signed-in identity supplies the profile ID.
+
+The first destination uses the original column. The ordered stops array holds additional destinations. Dates are date-only values. Use the trip time zone to determine today's date and integer minor units for budgets. Updates and deletions match the displayed revision. The database increments it on every update. Copies use a caller-scoped insert-select and the original owner trigger assigns the new trip to the caller.
+
+Covers are small JPEG thumbnails persisted alongside the trip under the same RLS. This keeps copies and deletion atomic. Sharp strips metadata and bounds each thumbnail to 66 KB before Base64 encoding. List and dashboard queries omit the bytes. The private cover endpoint returns only images the requesting user can read. Monitor database space and egress on the free tier.

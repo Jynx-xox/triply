@@ -1,6 +1,6 @@
 # Triply product requirements
 
-**Status** — The first milestone includes email authentication, profiles, account settings, a protected trip list and database membership policies. Trip management, invitations and the remaining planning tools are future work.
+**Status** — Email authentication, profiles, settings, trip management, member rosters and interactive itineraries are implemented. Invitations, flights, accommodation booking, reservations and expenses remain future work. Unfinished sections are labeled and do not contribute placeholder dashboard totals.
 
 ## Purpose and audience
 
@@ -24,7 +24,7 @@ Registration and password recovery use single-use email codes. Users can sign in
 
 | Capability | Acceptance criteria |
 | --- | --- |
-| Accounts and trips | A signed-in traveler can create, view, edit, archive and delete a trip. Require a title, destination, valid date range and time zone. Confirm deletion and explain what will be removed. Saved changes survive a new session. |
+| Accounts and trips | A signed-in traveler can create a trip with a title, ordered destinations, valid date range, time zone, currency, optional estimated budget and a themed or uploaded cover. Show upcoming, ongoing and past trips using local dates. Owners confirm archive and deletion and can restore archived trips. Any member can create a private copy without sharing it. Saved changes survive a new session. |
 | Membership | An owner can share an expiring, revocable invitation. A signed-in recipient can accept once. Editors can change shared trip content, viewers can read it, and only owners manage access or delete the trip. A traveler listed for expense splitting gains no account access. |
 | Shared edits | Members see persisted changes on refresh. Concurrent edits to the same record preserve the newer saved version and offer the other editor a chance to reload or reconcile. Revoked members lose server access on their next request, including direct links. |
 
