@@ -79,17 +79,20 @@ export async function POST(request: Request) {
       const query =
         action === "delete"
           ? client.from("trips").delete()
-          : client
-              .from("trips")
-              .update({
-                archived_at:
-                  action === "archive" ? new Date().toISOString() : null,
-              });
+          : client.from("trips").update({
+              archived_at:
+                action === "archive" ? new Date().toISOString() : null,
+            });
       const { data, error } = await query
         .eq("id", id)
         .eq("revision", revision)
         .select("id")
         .maybeSingle();
+      if (action === "delete" && error?.code === "23503")
+        return fail(
+          "Remove the documents from Reservations before deleting this trip.",
+          409,
+        );
       if (error || !data) return conflict();
       return done(
         action === "restore"

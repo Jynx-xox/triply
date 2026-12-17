@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   ChevronDown,
   Plus,
@@ -37,6 +38,7 @@ const icons = {
 };
 
 export function Day({
+  target,
   day,
   trip,
   rows,
@@ -46,6 +48,7 @@ export function Day({
   overlaps,
   pending,
 }: {
+  target?: string;
   day: string;
   trip: Schedule;
   rows: Activity[];
@@ -86,6 +89,7 @@ export function Day({
             return (
               <li
                 key={item.id}
+                id={item.id}
                 data-slot={item.position}
                 className="relative flex items-start gap-1 px-2 py-3 sm:px-4"
               >
@@ -97,7 +101,10 @@ export function Day({
                     disabled={pending}
                   />
                 )}
-                <details className="group/item min-w-0 flex-1">
+                <details
+                  open={item.id === target || undefined}
+                  className="group/item min-w-0 flex-1"
+                >
                   <summary className="flex cursor-pointer list-none items-start gap-3 py-1">
                     <span className="grid size-9 shrink-0 place-items-center rounded-full bg-muted text-primary">
                       <Icon size={17} />
@@ -139,6 +146,15 @@ export function Day({
                     />
                   </summary>
                   <div className="space-y-3 py-3 text-sm wrap-anywhere sm:pl-12">
+                    {item.reservations?.map((r) => (
+                      <Link
+                        key={r.id}
+                        className="block"
+                        href={"/trips/" + trip.id + "/reservations#" + r.id}
+                      >
+                        Reservation · {r.name}
+                      </Link>
+                    ))}
                     {item.description && (
                       <p className="whitespace-pre-wrap">{item.description}</p>
                     )}

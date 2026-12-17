@@ -90,7 +90,7 @@ export function TripActions({
         </h2>
         <p className="my-4 text-muted-foreground">
           {action === "delete"
-            ? "This permanently deletes the trip, cover and membership records for everyone. This cannot be undone."
+            ? "This permanently deletes the trip, activities, trackers and reservations for everyone. Remove any reservation documents first. This cannot be undone."
             : "This moves the trip to Archived for all members. You can restore it later."}
         </p>
         {error && (

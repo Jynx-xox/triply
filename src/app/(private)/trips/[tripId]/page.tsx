@@ -2,6 +2,8 @@ import Link from "next/link";
 import {
   ArrowLeft,
   Plane,
+  BedDouble,
+  Ticket,
   CalendarDays,
   ArrowRight,
   MapPin,
@@ -10,6 +12,8 @@ import {
 } from "lucide-react";
 import { requireTrip, roster } from "@/server/trips";
 import { upcoming } from "@/server/itinerary";
+import { upcomingBookings } from "@/server/reservations";
+import { wallTime } from "@/features/reservations/model";
 import { label } from "@/features/itinerary/model";
 import { dates, locations, phase } from "@/features/trips/model";
 import { planned } from "@/features/trips/sections";
@@ -21,9 +25,10 @@ export default async function Overview({
 }: PageProps<"/trips/[tripId]">) {
   const { tripId } = await params;
   const { trip, role } = await requireTrip(tripId);
-  const [members, activities] = await Promise.all([
+  const [members, activities, bookings] = await Promise.all([
     roster(tripId),
     upcoming(tripId),
+    upcomingBookings(tripId),
   ]);
   const money = new Intl.NumberFormat("en-US", {
     style: "currency",
@@ -134,11 +139,56 @@ export default async function Overview({
           </p>
         )}
       </section>
-      <Link href={"/trips/" + tripId + "/flights"} className="trip-button">
-        <Plane size={17} />
-        Flight trackers
-        <ArrowRight size={16} />
-      </Link>
+      <section className="rounded-3xl border p-5 lg:p-7">
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-xl font-extrabold">Upcoming reservations</h2>
+          <Link
+            className="trip-button"
+            href={"/trips/" + tripId + "/reservations"}
+          >
+            <Ticket size={17} />
+            Reservations <ArrowRight size={16} />
+          </Link>
+        </header>
+        {bookings.length ? (
+          <ol className="mt-4 divide-y">
+            {bookings.map((b) => (
+              <li
+                key={b.id}
+                className="flex flex-wrap items-center gap-x-5 py-3"
+              >
+                <span className="text-sm text-muted-foreground">
+                  {wallTime(b.starts_local)} · {b.kind}
+                </span>
+                <Link
+                  className="wrap-anywhere"
+                  href={"/trips/" + tripId + "/reservations#" + b.id}
+                >
+                  {b.name}
+                </Link>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="mt-3 text-sm text-muted-foreground">
+            No upcoming reservations.
+          </p>
+        )}
+      </section>
+      <div className="flex flex-wrap gap-3">
+        <Link href={"/trips/" + tripId + "/flights"} className="trip-button">
+          <Plane size={17} />
+          Flight trackers
+          <ArrowRight size={16} />
+        </Link>
+        <Link
+          href={"/trips/" + tripId + "/accommodation"}
+          className="trip-button"
+        >
+          <BedDouble size={17} />
+          Accommodation <ArrowRight size={16} />
+        </Link>
+      </div>
       <section>
         <h2 className="mb-3 text-sm font-bold text-muted-foreground">
           Planned sections · Not yet available

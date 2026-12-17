@@ -5,9 +5,12 @@ import { Builder } from "@/features/itinerary/Builder";
 
 export default async function ItineraryPage({
   params,
+  searchParams,
 }: PageProps<"/trips/[tripId]/itinerary">) {
   const { trip, activities, role } = await itinerary((await params).tripId);
   const { id, start_date, end_date, time_zone, currency, revision } = trip;
+  const selected = (await searchParams).activity;
+  const target = activities.find((a) => a.id === selected)?.id;
   return (
     <>
       <Link
@@ -18,7 +21,8 @@ export default async function ItineraryPage({
         <span className="truncate">{trip.title}</span>
       </Link>
       <Builder
-        key={id}
+        key={target ?? id}
+        target={target}
         trip={{ id, start_date, end_date, time_zone, currency, revision }}
         rows={activities}
         editable={role !== "viewer"}

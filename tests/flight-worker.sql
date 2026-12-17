@@ -11,6 +11,9 @@ declare
   t2 uuid;
   f1 uuid;
   f2 uuid;
+  stay uuid;
+  other_stay uuid;
+  hotel_quote jsonb:='{"amount":23500,"currency":"USD","details":[{"key":"hotel","name":"Test hotel","amount":23500}]}';
   token uuid;
   params jsonb:=jsonb_build_object('departure_id','SFO','arrival_id','LAX','outbound_date',current_date+10,
     'currency','USD','adults','1','travel_class','1','stops','0','include_airlines','');
@@ -21,6 +24,7 @@ begin
   assert not exists(select from vault.decrypted_secrets where name='triply_job_secret'), 'Only run on an isolated local test stack';
   perform vault.create_secret(proof,'triply_job_secret');
   update public.flight_trackers set paused=true;
+  update public.stay_watches set monitoring=false;
   delete from private.travel_requests;
   delete from private.flight_cache;
   update private.travel_control set expires=null,blocked_until=null;
@@ -116,6 +120,38 @@ begin
   assert public.reserve_travel(proof,token,renewal,250,50);
   assert public.finish_flight(proof,token,'limited');
   assert (select count(*) from private.travel_requests where source='manual')=1;
+  update public.flight_trackers set paused=true;
+  update private.travel_control set blocked_until=null;
+  stay:=public.manage_stay(t1,'search',destination=>' New   York ',arrival=>current_date+10,departure=>current_date+12,adults=>3,room_count=>2,code=>'USD');
+  other_stay:=public.manage_stay(t2,'search',destination=>'new york',arrival=>current_date+10,departure=>current_date+12,adults=>2,room_count=>1,code=>'USD');
+  assert public.claim_flight(proof)->>'state'='idle';
+  assert public.claim_flight(proof,stay)->>'state'='cooldown';
+  delete from private.manual_refresh m where m.actor=auth.uid();
+  result:=public.claim_flight(proof,stay);
+  assert result->'criteria'->>'adults'='2';
+  token:=(result->>'token')::uuid;
+  assert public.reserve_travel(proof,token,renewal,249,49);
+  assert public.finish_flight(proof,token,'ok',hotel_quote);
+  perform public.manage_stay(t1,'save',stay,'hotel');
+  perform public.manage_stay(t1,'monitor',stay,'hotel',1);
+  perform public.manage_stay(t2,'monitor',other_stay,'',1);
+  assert public.claim_flight(proof)->>'state'='cached';
+  assert (select count(*) from private.travel_requests where engine='google_hotels')=1;
+  assert (select count(*) from public.stay_prices p join public.stay_watches w on w.id=p.watch_id where w.search_id in (stay,other_stay))=3;
+  delete from private.flight_cache;
+  update public.stay_searches set next_check=now() where id=stay;
+  token:=(public.claim_flight(proof)->>'token')::uuid;
+  assert public.reserve_travel(proof,token,renewal,248,48);
+  assert public.finish_flight(proof,token,'ok',replace(hotel_quote::text,'23500','22200')::jsonb);
+  assert (select count(*) from public.stay_drops() where previous_minor=23500 and amount_minor=22200 and trip_id in (t1,t2))=2;
+  perform public.manage_stay(t1,'read',stay,'hotel',2);
+  update public.stay_follows set read_at=clock_timestamp() where user_id=auth.uid();
+  assert not exists(select from public.stay_drops());
+  delete from private.flight_cache;
+  insert into private.travel_requests(token,engine,source,renewal,reserved_at)
+    select gen_random_uuid(),'google_flights','manual',renewal,now()-interval '1 day' from generate_series(1,222);
+  update public.stay_searches set next_check=now() where id=stay;
+  assert public.claim_flight(proof)->>'state'='quota';
 end
 $test$;
 rollback;

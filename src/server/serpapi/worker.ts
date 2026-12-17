@@ -7,6 +7,7 @@ import { configuration } from "@/server/supabase/client";
 import { normalize, parameters, record } from "@/features/flights/model";
 import { minorUnits } from "@/features/trips/model";
 import { allowance, parseFare } from "./parse";
+import { stayCriteria, parseHotels } from "./hotels";
 
 function secrets() {
   const key = process.env.SERPAPI_API_KEY?.trim();
@@ -77,7 +78,7 @@ function request(
   });
 }
 
-export async function runFlight(manual?: {
+export async function runTravel(manual?: {
   client: SupabaseClient<Database>;
   id: string;
 }) {
@@ -105,7 +106,7 @@ export async function runFlight(manual?: {
   if (typeof job !== "string") return "configuration";
   const finish = async (
     outcome: string,
-    quote?: NonNullable<ReturnType<typeof parseFare>>,
+    quote?: NonNullable<ReturnType<typeof parseFare | typeof parseHotels>>,
   ) => {
     const result = await client.rpc("finish_flight", {
       job,
@@ -115,7 +116,9 @@ export async function runFlight(manual?: {
     });
     return result.data === true ? outcome : "configuration";
   };
-  const c = normalize(data.criteria);
+  const hotel =
+    record(data.criteria) && data.criteria.engine === "google_hotels";
+  const c = hotel ? stayCriteria(data.criteria) : normalize(data.criteria);
   if (
     !c ||
     !record(data.criteria) ||
@@ -137,11 +140,18 @@ export async function runFlight(manual?: {
     if (reservation.error) return finish("account");
     if (!reservation.data) return account.hour_left <= 5 ? "limited" : "quota";
     reserved = true;
-    const fare = parseFare(
-      await request("search.json", parameters(c), key),
-      c,
-      minorUnits,
-    );
+    const fare =
+      "engine" in c
+        ? parseHotels(
+            await request("search.json", { ...c, gl: "us", hl: "en" }, key),
+            c,
+            minorUnits,
+          )
+        : parseFare(
+            await request("search.json", parameters(c), key),
+            c,
+            minorUnits,
+          );
     return fare ? finish("ok", fare) : finish("unavailable");
   } catch (error) {
     return finish(
