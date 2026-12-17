@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   ArrowLeft,
+  Plane,
   CalendarDays,
   ArrowRight,
   MapPin,
@@ -133,6 +134,11 @@ export default async function Overview({
           </p>
         )}
       </section>
+      <Link href={"/trips/" + tripId + "/flights"} className="trip-button">
+        <Plane size={17} />
+        Flight trackers
+        <ArrowRight size={16} />
+      </Link>
       <section>
         <h2 className="mb-3 text-sm font-bold text-muted-foreground">
           Planned sections · Not yet available

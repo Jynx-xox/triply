@@ -6,7 +6,7 @@ Triply is a personal travel planner with email authentication, private profiles 
 
 Sign in and choose **My trips → New trip**. Add up to 20 destinations in travel order, inclusive travel dates, a trip time zone, currency and an optional estimated budget. Choose a color theme or upload a JPEG, PNG or WebP up to 3 MB and 25 megapixels. Triply stores a cropped thumbnail and discards the original. Changing currency does not convert the amount.
 
-**All** excludes archived trips. Upcoming, ongoing and past are determined by the current date in each trip’s time zone. Owners can archive, restore and permanently delete trips. Editors can change details. Any member can duplicate the trip settings and cover as a new private trip without copying membership or activities. A roster shows display names and roles. Invitations, flights, accommodation, reservations and expenses are still planned.
+**All** excludes archived trips. Upcoming, ongoing and past are determined by the current date in each trip’s time zone. Owners can archive, restore and permanently delete trips. Editors can change details. Any member can duplicate the trip settings and cover as a new private trip without copying membership, activities or trackers. A roster shows display names and roles. Invitations, accommodation, reservations and expenses are still planned.
 
 ## Build an itinerary
 
@@ -17,6 +17,14 @@ Open a trip and select **Open itinerary**. Owners and editors can add activities
 - Times use the trip's time zone. An earlier end time means the next day. Choose **Use duration** to enter elapsed minutes instead. Dates outside a shortened trip move to Unscheduled. Existing costs keep their recorded currency.
 - Enter coordinates directly or choose **Pick on map**. **Map** shows saved locations and links. The [OpenStreetMap tile service](https://operations.osmfoundation.org/policies/tiles/) receives tile requests when a map opens. External address searches happen only when you follow a link. Triply uses no geocoding or routing service and does not prefetch offline tiles.
 - Saving requires a connection to Triply and Supabase. Editing, ordering and browsing do not require map tiles. Reload if another editor has changed the plan.
+
+## Track flight prices
+
+Open a trip and choose **Flight trackers → Track a flight**. Owners and editors can save a route using three-letter IATA airport codes, a departure date, optional return date, 1–9 adult travelers, cabin, currency and a target price. Optionally restrict stops or enter up to ten comma-separated two-character airline codes. Trackers can be saved, edited, paused, resumed or deleted without a provider account.
+
+Each successful check records the lowest usable price in the returned results. Round-trip searches show the quoted round-trip price with outbound segment details. Times use each airport's local time. Check fees, restrictions, dates and current availability on Google Flights before booking. The link opens an external search and shares its search criteria with Google. Prices can change or disappear.
+
+Each member can follow a tracker. A drop from the previous successful observation creates an in-app alert, even above the target. The target marks affordable results separately. Changing search criteria starts a fresh comparison history. Changing only the target preserves it. Results are stale after 24 hours, when overdue, after an unsuccessful check or while inactive. See **Settings → Travel searches** for the shared allowance and last verification.
 
 Read [PRD.md](PRD.md) for scope, [AGENTS.md](AGENTS.md) for engineering rules and [DEVELOPMENT.md](DEVELOPMENT.md) for testing and Git.
 
@@ -42,18 +50,38 @@ Use Node.js 24, npm 11 and a running Docker engine. The Supabase CLI runs Postgr
 | `SUPABASE_URL` | `http://127.0.0.1:54321` | Project URL without a trailing slash |
 | `SUPABASE_PUBLISHABLE_KEY` | Local publishable key | Project publishable key beginning with `sb_publishable_` |
 
-Only the Next.js server reads these values. Do not use `NEXT_PUBLIC_`, paste keys into chat, commit local settings or supply elevated keys. Leave `SERPAPI_API_KEY` blank.
+Only the Next.js server reads these values. Do not use `NEXT_PUBLIC_`, paste keys into chat, commit local settings or supply elevated keys. Leave `SERPAPI_API_KEY` and `TRAVEL_JOB_SECRET` blank for local work.
 
 ## Optional hosted Supabase Free setup
 
 Skip these steps for local development. No project is provisioned by the app.
 
 1. Sign in to the [Supabase dashboard](https://supabase.com/dashboard). Check the organization's [Free plan allowances](https://supabase.com/pricing), current usage and available project slots. Select a **Free** organization, choose **New project**, set a database password in a password manager and select a nearby region. Stop if billing, a trial or an upgrade is required. Keep automatic upgrades and paid add-ons off.
-2. Open **SQL Editor → New query**. Apply missing migrations once in order, including their transactions. Start with [identity and trips](supabase/migrations/20261217120000_identity_and_trips.sql), then [trip management](supabase/migrations/20261217160000_trip_management.sql), then [itinerary](supabase/migrations/20261217190000_itinerary.sql). Existing trip-management installations need only the last file. Verify RLS on all four tables. Manual SQL does not populate the CLI migration ledger. Do not replay it with a linked CLI.
+2. Open **SQL Editor → New query**. Apply missing migrations once in order, including their transactions. Start with [identity and trips](supabase/migrations/20261217120000_identity_and_trips.sql), [trip management](supabase/migrations/20261217160000_trip_management.sql) and [itinerary](supabase/migrations/20261217190000_itinerary.sql). Then apply [flight monitoring](supabase/migrations/20261217210000_flight_monitoring.sql), [flight alerts](supabase/migrations/20261217211000_flight_alerts.sql), [fare publication](supabase/migrations/20261217212000_flight_publication.sql) and [flight guards](supabase/migrations/20261217213000_flight_guards.sql). Verify RLS on all public tables. Manual SQL does not populate the CLI migration ledger. Do not replay it with a linked CLI.
 3. Under **Authentication → Sign In / Providers**, enable email and password, new signups and email confirmation. Disable anonymous sign-ins. Set minimum password length to 10, email OTP length to 8 digits and expiry to 900 seconds. Keep Auth rate limits enabled. Set **URL Configuration → Site URL** to the exact app origin.
 4. Under **Authentication → Emails → Templates**, replace **Confirm signup** with [confirmation.html](supabase/templates/confirmation.html) and **Reset password** with [recovery.html](supabase/templates/recovery.html). Save both. The forms expect the numeric `{{ .Token }}` value. Default link templates will not work.
 5. In **Connect** or **Project Settings → API Keys**, locate the project URL and publishable key. Set them only in the server environment as described above. For local testing with hosted Supabase keep the local app origin. For Vercel use a personal Hobby project and scope variables to the intended environment. Restart or rebuild after changes.
 6. Verify signup, logout, login and recovery with a permitted mailbox. The [built-in Supabase email service](https://supabase.com/docs/guides/auth/auth-smtp) is rate limited and restricted to project team addresses. Do not grant administrative access to travelers for mail delivery. Use the local inbox for multi-user testing. External signups require separately verified, free-only SMTP capacity. No external SMTP service is configured.
+
+## Enable flight checks on a personal deployment
+
+The migrations install an **inactive** Supabase Cron job. Leave it off and both optional variables blank to disable all SerpApi access. Setup requires one production database for the entire application.
+
+1. Verify current [SerpApi Free limits](https://serpapi.com/pricing), remaining account usage, Supabase Free resources and [Vercel Hobby](https://vercel.com/docs/plans/hobby) capacity. Use only an active Free account with no billing details, trial, extra credits, automatic upgrades or paid overages. If unsure, leave checks off.
+2. After applying all migrations, generate a unique secret with 32 random bytes encoded as hex in a password manager. In **Supabase → Vault**, add it as `triply_job_secret`. Add `triply_origin` with the trusted production HTTPS origin matching `APP_ORIGIN`, without a path, port or trailing slash. Confirm this is the final domain and does not redirect. Use the Vault UI to keep secrets out of SQL history.
+3. In **Vercel → Project → Settings → Environment Variables**, add the same secret as `TRAVEL_JOB_SECRET` and the private key from your SerpApi account as `SERPAPI_API_KEY`. Scope both to Production only. Keep the provider key out of Supabase. Redeploy with the server variables and migrations in place. Manual refresh now uses the same budget as scheduled checks.
+4. To enable automatic checks, run this in Supabase SQL Editor. To stop scheduling, use `false` instead. To disable manual access too, remove both optional server variables and redeploy.
+
+   ```sql
+   select cron.alter_job(jobid, active := true)
+   from cron.job where jobname = 'triply-flight-check';
+   ```
+
+5. Confirm the job is active in **Supabase → Cron**. For a due tracker, check its last successful refresh and Settings after the next half-hour tick. A successful Cron invocation only queues the request. If no price appears, check the job status, secret match, deployment access, provider plan and quota. Never log headers, provider URLs or account responses.
+
+Each tick processes at most one due search. Equivalent trackers share a result for one hour. Manual refresh is limited to once per user per five minutes and repeat attempts on the same query wait at least 15 minutes. Automatic intervals start at four hours and grow with demand and limited capacity. Archived and ended trips and past UTC departure dates are skipped.
+
+Triply verifies the free plan and balance through the [non-billable Account API](https://serpapi.com/account-api) before reserving each [flight search](https://serpapi.com/google-flights-api). Missing or unverifiable account data stops searches. All travel attempts, including retries and failures, count toward **225 per provider period** and **45 per rolling hour**. At least 25 monthly and five hourly searches are held back from the provider balance. A second 225-attempt limit over 32 rolling days can delay replenishment after renewal. Keep other environments disconnected.
 
 ## Commands
 

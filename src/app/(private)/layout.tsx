@@ -1,6 +1,7 @@
 import { Brand } from "@/components/Brand";
 import { Navigation } from "@/components/Navigation";
 import { requireAccount } from "@/server/session";
+import { Alerts } from "@/features/flights/Alerts";
 
 export default async function PrivateLayout({
   children,
@@ -18,6 +19,7 @@ export default async function PrivateLayout({
         </span>
       </aside>
       <main className="mx-auto w-full min-w-0 max-w-6xl px-5 pb-32 pt-6 md:px-10 md:pt-24">
+        <Alerts />
         {children}
       </main>
     </div>

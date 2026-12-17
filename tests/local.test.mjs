@@ -39,6 +39,10 @@ const { fetch } = globalThis;
 const key = process.env.SUPABASE_PUBLISHABLE_KEY;
 const origin = process.env.APP_ORIGIN;
 assert.ok(
+  !process.env.SERPAPI_API_KEY && !process.env.TRAVEL_JOB_SECRET,
+  "Run integration tests without external pricing credentials",
+);
+assert.ok(
   url === "http://127.0.0.1:54321" &&
     origin === "http://localhost:3000" &&
     key?.startsWith("sb_publishable_"),

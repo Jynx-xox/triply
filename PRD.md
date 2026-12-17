@@ -1,6 +1,6 @@
 # Triply product requirements
 
-**Status** — Email authentication, profiles, settings, trip management, member rosters and interactive itineraries are implemented. Invitations, flights, accommodation booking, reservations and expenses remain future work. Unfinished sections are labeled and do not contribute placeholder dashboard totals.
+**Status** — Email authentication, profiles, settings, trip management, member rosters, interactive itineraries and optional flight price tracking are implemented. Invitations, accommodation tracking, booking, reservations and expenses remain future work. Unfinished sections are labeled and do not contribute placeholder dashboard totals.
 
 ## Purpose and audience
 
@@ -36,10 +36,12 @@ Registration and password recovery use single-use email codes. Users can sign in
 
 ### 3. Price tracking and notifications
 
+Flight tracking supports one-way and round-trip searches for 1–9 adults. Owners and editors manage shared trackers, including target price, airline and stop preferences. Members control their own alerts. Show the latest and lowest observed totals, change since the prior comparable observation, target status, outbound details where available, last success, staleness and an external search link. A price is a snapshot with no availability guarantee. Saving trackers and viewing history must work with external checks disabled. Hotel tracking remains planned.
+
 1. A traveler can start, pause and stop a flight or hotel watch. Save dates, route or property, travelers, cabin or room criteria and currency. Show the expected check cadence based on available free capacity.
 2. Scheduled checks use SerpApi. Compare equivalent offers on the same total-price basis, including consistent fees and occupancy. A new or changed search establishes a baseline. Preserve genuine observations for a Recharts history view and readable table.
 3. Notify opted-in travelers in the app once when a comparable total falls below the preceding valid total. Include old and new totals, difference, timestamp and a link to the watch. A retry, the first observation, an unavailable result or a currency mismatch produces no alert. Travelers can mute and mark alerts read.
-4. Manual and automatic requests share one account budget. When capacity runs out, pause requests, retain the last successful result and show when checking can resume if known. Expired trips stop consuming requests. Avoid promises of real-time monitoring.
+4. Reserve every manual, scheduled and retry attempt atomically against one application-wide budget of at most 225 travel searches per provider billing period, shared with future hotel searches. Respect lower provider limits, keep a safety margin and show the remaining allowance in Settings. When capacity runs out, pause requests, retain the last successful result and show when checking can resume if known. Expired trips stop consuming requests. Avoid promises of real-time monitoring.
 
 ### 4. Offline access
 

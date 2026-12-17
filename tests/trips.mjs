@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import process from "node:process";
 import sharp from "sharp";
+import { exerciseFlights } from "./flights.mjs";
 
 export async function exerciseTrips(page, owner, origin, other) {
   page.setDefaultTimeout(6000);
@@ -127,8 +128,8 @@ export async function exerciseTrips(page, owner, origin, other) {
   await other.from("trips").delete().eq("id", privateTrip.id);
   await page.goto(origin + path);
   await screenshot("trip-mobile");
+  await exerciseFlights(page, owner, origin, path, other);
   for (const section of [
-    "flights",
     "accommodation",
     "reservations",
     "expenses",
