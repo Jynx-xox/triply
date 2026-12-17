@@ -55,5 +55,45 @@
 
   body {
     @apply bg-background text-foreground;
+    font-family: "Manrope Variable", sans-serif;
   }
+}
+
+:root {
+  --foreground: #102d38;
+  --primary: #00695f;
+  --primary-foreground: white;
+  --input: #bbcace;
+  --accent: #00695f;
+  --muted: #eff6f6;
+  --muted-foreground: #52666f;
+  --border: #dbe6e5;
+}
+.dark {
+  color-scheme: dark;
+  --background: #0b1c23;
+  --foreground: #eef9f8;
+  --primary: #79e0cc;
+  --primary-foreground: #072c2a;
+  --accent: #79e0cc;
+  --border: #29424a;
+  --input: #526971;
+  --muted: #162e36;
+  --muted-foreground: #b1c5ca;
+  --destructive: #ffada7;
+}
+@layer base {
+  a {
+    @apply font-bold text-accent hover:underline;
+  }
+  button:enabled {
+    cursor: pointer;
+  }
+  :is(a, button):focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+  }
+}
+.landscape {
+  background: #bce6ea url("/journey.svg") center 57% / cover no-repeat;
 }

@@ -1,6 +1,6 @@
 # Working on Triply
 
-Read [PRD.md](PRD.md) for product scope and [README.md](README.md) for setup. This repository starts as a scaffold. Implement only the requested slice. Roadmap entries are future requirements, not permission to build features, provision resources or deploy them.
+Read [PRD.md](PRD.md) for product scope, [README.md](README.md) for setup and [DEVELOPMENT.md](DEVELOPMENT.md) for local checks. Implement only the requested slice. Roadmap entries are future requirements, not permission to build features, provision resources or deploy them.
 
 ## Hard limits
 

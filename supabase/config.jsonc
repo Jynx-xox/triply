@@ -1,0 +1,24 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "triply",
+  "api": { "enabled": true, "port": 54321, "schemas": ["public"] },
+  "db": { "port": 54322, "major_version": 17 },
+  "local_smtp": { "enabled": true, "port": 54324 },
+  "auth": {
+    "enabled": true,
+    "site_url": "http://localhost:3000",
+    "enable_signup": true,
+    "minimum_password_length": 10,
+    "email": {
+      "enabled": true,
+      "enable_confirmations": true,
+      "max_frequency": "2s",
+      "otp_length": 8,
+      "otp_expiry": 900,
+      "template": {
+        "confirmation": { "subject": "Confirm your Triply account", "content_path": "./supabase/templates/confirmation.html" },
+        "recovery": { "subject": "Reset your Triply password", "content_path": "./supabase/templates/recovery.html" }
+      }
+    }
+  }
+}

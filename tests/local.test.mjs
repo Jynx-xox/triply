@@ -1,0 +1,313 @@
+import { test } from "node:test";
+import { spawn } from "node:child_process";
+import process from "node:process";
+import { URL } from "node:url";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { setTimeout as wait } from "node:timers/promises";
+import { createClient } from "@supabase/supabase-js";
+import { chromium } from "playwright-core";
+
+const url = process.env.SUPABASE_URL;
+const { fetch } = globalThis;
+const key = process.env.SUPABASE_PUBLISHABLE_KEY;
+const origin = process.env.APP_ORIGIN;
+assert.ok(
+  url === "http://127.0.0.1:54321" &&
+    origin === "http://localhost:3000" &&
+    key?.startsWith("sb_publishable_"),
+  "Local Supabase and localhost:3000 are required",
+);
+
+const mailbox = "http://127.0.0.1:54324/api/v1";
+const emailAddress = () => randomUUID() + "@example.com";
+const password = randomUUID() + "Az1!";
+const client = () =>
+  createClient(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+async function codeFor(email, subject) {
+  for (let retry = 0; retry < 30; retry++) {
+    const { messages } = await (await fetch(mailbox + "/messages")).json();
+    const mail = messages.find(
+      (m) =>
+        m.To.some((t) => t.Address === email) && m.Subject.includes(subject),
+    );
+    if (mail) {
+      const body = await (await fetch(mailbox + "/message/" + mail.ID)).json();
+      const code = body.HTML.match(/<strong>(\d+)<\/strong>/)?.[1];
+      assert.ok(code, "Expected a numeric code in the local email");
+      return code;
+    }
+    await wait(200);
+  }
+  assert.fail("Local email did not arrive");
+}
+
+function success(result) {
+  assert.ok(!result.error, result.error?.code || "Request failed");
+  return result.data;
+}
+
+async function account() {
+  const db = client();
+  const email = emailAddress();
+  success(await db.auth.signUp({ email, password }));
+  const token = await codeFor(email, "Confirm");
+  const { user } = success(
+    await db.auth.verifyOtp({ email, token, type: "signup" }),
+  );
+  return { db, id: user.id };
+}
+
+test("real Auth and PostgREST enforce profile and trip policies", async () => {
+  const [owner, editor, viewer, other] = await Promise.all(
+    Array.from({ length: 4 }, account),
+  );
+  const trip = {
+    title: "Test",
+    destination: "Tokyo",
+    time_zone: "Asia/Tokyo",
+    start_date: "2027-04-01",
+    end_date: "2027-04-03",
+  };
+  assert.ok(
+    (await owner.db.from("trips").insert({ ...trip, owner_id: other.id }))
+      .error,
+  );
+  const { id, owner_id } = success(
+    await owner.db.from("trips").insert(trip).select().single(),
+  );
+  assert.equal(owner_id, owner.id);
+  const members = owner.db.from("trip_members");
+  success(
+    await members.insert([
+      { trip_id: id, user_id: editor.id, role: "editor" },
+      { trip_id: id, user_id: viewer.id, role: "viewer" },
+    ]),
+  );
+  assert.equal(
+    success(await viewer.db.from("trip_members").select().eq("trip_id", id))
+      .length,
+    3,
+  );
+  assert.ok((await client().from("trips").select()).error);
+  assert.deepEqual(
+    success(await other.db.from("trips").select().eq("id", id)),
+    [],
+  );
+  assert.deepEqual(
+    success(await other.db.from("trip_members").select().eq("trip_id", id)),
+    [],
+  );
+  assert.deepEqual(
+    success(await viewer.db.from("profiles").select().eq("id", owner.id)),
+    [],
+  );
+  assert.deepEqual(
+    success(
+      await other.db
+        .from("profiles")
+        .update({ display_name: "Forbidden" })
+        .eq("id", owner.id)
+        .select(),
+    ),
+    [],
+  );
+  assert.ok(
+    (
+      await other.db
+        .from("trip_members")
+        .insert({ trip_id: id, user_id: other.id, role: "editor" })
+    ).error,
+  );
+  for (const actor of [other, viewer]) {
+    assert.deepEqual(
+      success(
+        await actor.db
+          .from("trips")
+          .update({ title: "Forbidden" })
+          .eq("id", id)
+          .select(),
+      ),
+      [],
+    );
+  }
+  assert.deepEqual(
+    success(
+      await editor.db
+        .from("trip_members")
+        .update({ role: "owner" })
+        .eq("user_id", editor.id)
+        .select(),
+    ),
+    [],
+  );
+  assert.deepEqual(
+    success(await members.delete().eq("user_id", owner.id).select()),
+    [],
+  );
+  assert.ok(
+    (await members.update({ role: "owner" }).eq("user_id", editor.id)).error,
+  );
+  assert.ok(
+    (await editor.db.from("trips").update({ owner_id: editor.id }).eq("id", id))
+      .error,
+  );
+  assert.deepEqual(
+    success(await editor.db.from("trips").delete().eq("id", id).select()),
+    [],
+  );
+  success(
+    await editor.db
+      .from("trips")
+      .update({ title: "Updated" })
+      .eq("id", id)
+      .select()
+      .single(),
+  );
+  assert.equal(
+    success(await viewer.db.from("trips").select().eq("id", id).single()).title,
+    "Updated",
+  );
+  success(await members.delete().eq("user_id", editor.id).select().single());
+  assert.deepEqual(
+    success(await editor.db.from("trips").select().eq("id", id)),
+    [],
+  );
+  assert.deepEqual(
+    success(
+      await editor.db
+        .from("trips")
+        .update({ title: "Revoked" })
+        .eq("id", id)
+        .select(),
+    ),
+    [],
+  );
+  success(await owner.db.from("trips").delete().eq("id", id).select().single());
+});
+
+test("browser registration, persistent cookies, settings, logout and recovery", async (t) => {
+  const server = spawn(
+    process.execPath,
+    ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1"],
+    {
+      windowsHide: true,
+      stdio: ["ignore", "pipe", "inherit"],
+    },
+  );
+  t.after(() => server.kill());
+  for await (const chunk of server.stdout.iterator({
+    destroyOnReturn: false,
+  })) {
+    if (chunk.toString().includes("Ready")) break;
+  }
+  assert.equal(
+    server.exitCode,
+    null,
+    "The production server must be able to use port 3000",
+  );
+  const browser = await chromium.launch({
+    executablePath: process.env.TEST_CHROMIUM,
+  });
+  t.after(() => browser.close());
+  const email = emailAddress();
+  let page = await browser.newPage({ viewport: { width: 1280, height: 820 } });
+  async function submit(fields, path) {
+    for (const [name, value] of Object.entries(fields))
+      await page.locator("#" + name).fill(value);
+    await Promise.all([
+      page.waitForNavigation(),
+      page.locator("form:has(input) button:not([type=button])").click(),
+    ]);
+    assert.equal(
+      new URL(page.url()).pathname,
+      path,
+      "Unexpected result " + new URL(page.url()).search,
+    );
+  }
+  await page.goto(origin + "/settings");
+  await page.waitForURL(origin + "/login", { timeout: 5000 });
+  const denied = await page.request.post(origin + "/auth/settings", {
+    headers: { Origin: origin },
+    form: { display_name: "Unauthorized" },
+    maxRedirects: 0,
+  });
+  assert.equal(denied.status(), 303);
+  assert.equal(denied.headers().location, origin + "/login");
+  if (process.env.TEST_SCREENSHOT)
+    await page.screenshot({ path: ".next/login.png" });
+  await page.goto(origin + "/register");
+  await submit({ email, password }, "/confirm");
+  await submit({ email, code: await codeFor(email, "Confirm") }, "/trips");
+  await page.getByText("No trips yet").waitFor();
+  const cookies = (await page.context().cookies()).filter((c) =>
+    c.name.startsWith("sb-"),
+  );
+  assert.ok(
+    cookies.length &&
+      cookies.every((c) => c.httpOnly && c.expires > Date.now() / 1000),
+  );
+  await page.context().close();
+  page = await browser.newPage({ viewport: { width: 320, height: 680 } });
+  await page.context().addCookies(cookies);
+  const response = await page.goto(origin + "/settings");
+  assert.match(response.headers()["cache-control"], /no-store/);
+  assert.ok(!(await response.text()).includes(key));
+  assert.equal(page.url(), origin + "/settings");
+  assert.ok(
+    await page.evaluate(
+      () =>
+        globalThis.document.documentElement.scrollWidth <=
+        globalThis.innerWidth,
+    ),
+  );
+  await page.locator("form:has(input)").evaluate((form) => {
+    const input = globalThis.document.createElement("input");
+    input.type = "hidden";
+    input.name = "user_id";
+    input.value = globalThis.crypto.randomUUID();
+    form.append(input);
+  });
+  await submit({ display_name: "Test traveler" }, "/settings");
+  await page.reload();
+  assert.equal(
+    await page.locator("#display_name").inputValue(),
+    "Test traveler",
+  );
+  await page.getByRole("button", { name: "Use dark mode" }).click();
+  await page.waitForSelector("html.dark");
+  await page.reload();
+  await page.waitForSelector("html.dark");
+  await page.getByText("Sign out").click();
+  await page.waitForURL("**/login?notice=signedout");
+  await page.goto(origin + "/trips");
+  await page.waitForURL(origin + "/login", { timeout: 5000 });
+  await submit({ email, password: "incorrect" }, "/login");
+  assert.ok(page.url().endsWith("notice=invalid"));
+  await page.goto(origin + "/forgot");
+  await submit({ email }, "/reset");
+  const updated = randomUUID() + "Zz1!";
+  await submit(
+    {
+      email,
+      code: await codeFor(email, "Reset"),
+      password: updated,
+      repeat: updated,
+    },
+    "/login",
+  );
+  await submit({ email, password }, "/login");
+  await submit({ email, password: updated }, "/trips");
+  assert.equal(
+    (
+      await page.request.post(origin + "/auth/logout", {
+        headers: { Origin: "https://example.invalid" },
+        form: {},
+      })
+    ).status(),
+    403,
+  );
+});
