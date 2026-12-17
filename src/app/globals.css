@@ -98,6 +98,19 @@
   background: #bce6ea url("/journey.svg") center 57% / cover no-repeat;
 }
 
+.trip-editor textarea {
+  @apply mt-2 block min-h-20 w-full rounded-xl border border-input bg-background p-3 text-base font-normal focus:outline-2 focus:outline-primary;
+}
+[data-drop="day"] {
+  outline: 3px solid var(--primary);
+}
+[data-drop="before"] {
+  box-shadow: inset 0 3px var(--primary);
+}
+[data-drop="after"] {
+  box-shadow: inset 0 -3px var(--primary);
+}
+
 @layer components {
   html {
     @apply scroll-pb-32 md:scroll-pb-4;

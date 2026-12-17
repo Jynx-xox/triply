@@ -8,6 +8,8 @@ import {
   Wallet,
 } from "lucide-react";
 import { requireTrip, roster } from "@/server/trips";
+import { upcoming } from "@/server/itinerary";
+import { label } from "@/features/itinerary/model";
 import { dates, locations, phase } from "@/features/trips/model";
 import { planned } from "@/features/trips/sections";
 import { TripActions } from "@/features/trips/TripActions";
@@ -18,7 +20,10 @@ export default async function Overview({
 }: PageProps<"/trips/[tripId]">) {
   const { tripId } = await params;
   const { trip, role } = await requireTrip(tripId);
-  const members = await roster(tripId);
+  const [members, activities] = await Promise.all([
+    roster(tripId),
+    upcoming(tripId),
+  ]);
   const money = new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: trip.currency,
@@ -96,6 +101,38 @@ export default async function Overview({
           </Link>
         </section>
       </div>
+      <section className="rounded-3xl border p-5 lg:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-xl font-extrabold">Itinerary</h2>
+          <Link
+            href={"/trips/" + tripId + "/itinerary"}
+            className="trip-button primary"
+          >
+            Open itinerary <ArrowRight size={16} />
+          </Link>
+        </div>
+        {activities.length ? (
+          <ol className="mt-4 divide-y">
+            {activities.map((activity, index) => (
+              <li
+                key={index}
+                className="flex flex-wrap items-center gap-x-5 py-3"
+              >
+                <span className="text-sm text-muted-foreground">
+                  {label(activity.day!)} · {activity.start_time?.slice(0, 5)}
+                </span>
+                <span className="font-bold wrap-anywhere">
+                  {activity.title}
+                </span>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="mt-3 text-sm text-muted-foreground">
+            No upcoming timed activities.
+          </p>
+        )}
+      </section>
       <section>
         <h2 className="mb-3 text-sm font-bold text-muted-foreground">
           Planned sections · Not yet available

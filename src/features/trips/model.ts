@@ -22,7 +22,10 @@ export function phase(
   return today > trip.end_date ? "Past" : "Ongoing";
 }
 
-export function dates({ start_date, end_date }: Trip) {
+export function dates({
+  start_date,
+  end_date,
+}: Pick<Trip, "start_date" | "end_date">) {
   return new Intl.DateTimeFormat("en-US", {
     dateStyle: "medium",
     timeZone: "UTC",

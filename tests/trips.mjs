@@ -128,7 +128,6 @@ export async function exerciseTrips(page, owner, origin, other) {
   await page.goto(origin + path);
   await screenshot("trip-mobile");
   for (const section of [
-    "itinerary",
     "flights",
     "accommodation",
     "reservations",

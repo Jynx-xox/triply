@@ -8,6 +8,7 @@ import { setTimeout as wait } from "node:timers/promises";
 import { createClient } from "@supabase/supabase-js";
 import { chromium } from "playwright-core";
 import { exerciseTrips } from "./trips.mjs";
+import { checkItinerary, exerciseItinerary } from "./itinerary.mjs";
 import { phase, minorUnits } from "../src/features/trips/model.ts";
 
 test("local calendar boundaries and exact currency amounts", () => {
@@ -232,7 +233,11 @@ test("real Auth and PostgREST enforce profile and trip policies", async () => {
   success(await owner.db.from("trips").delete().eq("id", id).select().single());
 });
 
-test("browser registration, persistent cookies, settings, logout and recovery", async (t) => {
+test("itinerary writes are authorized, ordered and time-zone aware", async () => {
+  await checkItinerary(await account(), await account(), await account());
+});
+
+test("browser authentication, trip and itinerary lifecycle", async (t) => {
   const server = spawn(
     process.execPath,
     ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1"],
@@ -347,6 +352,9 @@ test("browser registration, persistent cookies, settings, logout and recovery", 
   const owner = client();
   success(await owner.auth.signInWithPassword({ email, password: updated }));
   await exerciseTrips(page, owner, origin, (await account()).db);
+  await exerciseItinerary(page, owner, origin, async () =>
+    submit({ email, password: updated }, "/trips"),
+  );
   assert.equal(
     (
       await page.request.post(origin + "/auth/logout", {

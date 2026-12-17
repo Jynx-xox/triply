@@ -1,6 +1,6 @@
 # Triply product requirements
 
-**Status** — Email authentication, profiles, settings, trip management and member rosters are implemented. Invitations, scheduling, flights, accommodation, reservations and expenses remain future work. Unfinished sections are labeled and do not contribute placeholder dashboard totals.
+**Status** — Email authentication, profiles, settings, trip management, member rosters and interactive itineraries are implemented. Invitations, flights, accommodation booking, reservations and expenses remain future work. Unfinished sections are labeled and do not contribute placeholder dashboard totals.
 
 ## Purpose and audience
 
