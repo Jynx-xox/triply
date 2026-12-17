@@ -1,0 +1,119 @@
+import Link from "next/link";
+import {
+  ArrowLeft,
+  CalendarDays,
+  ArrowRight,
+  MapPin,
+  UsersRound,
+  Wallet,
+} from "lucide-react";
+import { requireTrip, roster } from "@/server/trips";
+import { dates, locations, phase } from "@/features/trips/model";
+import { planned } from "@/features/trips/sections";
+import { TripActions } from "@/features/trips/TripActions";
+import { Cover } from "@/features/trips/Cover";
+
+export default async function Overview({
+  params,
+}: PageProps<"/trips/[tripId]">) {
+  const { tripId } = await params;
+  const { trip, role } = await requireTrip(tripId);
+  const members = await roster(tripId);
+  const money = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: trip.currency,
+    currencyDisplay: "code",
+  });
+  const budget =
+    trip.budget_minor === null
+      ? "Not set · " + trip.currency
+      : money.format(
+          trip.budget_minor /
+            10 ** (money.resolvedOptions().maximumFractionDigits ?? 2),
+        );
+  return (
+    <div className="space-y-6">
+      <Link
+        href={trip.archived_at ? "/trips?view=Archived" : "/trips"}
+        className="inline-flex items-center gap-2 text-sm"
+      >
+        <ArrowLeft size={16} />
+        My trips
+      </Link>
+      <div className="relative h-40 overflow-hidden rounded-3xl sm:h-56 lg:h-64">
+        <Cover trip={trip} />
+      </div>
+      <header>
+        <p className="mb-1 text-sm font-bold text-primary">{phase(trip)}</p>
+        <h1 className="mb-5 text-3xl font-extrabold tracking-tight wrap-anywhere sm:text-4xl">
+          {trip.title}
+        </h1>
+        <TripActions
+          id={trip.id}
+          role={role}
+          revision={trip.revision}
+          archived={!!trip.archived_at}
+        />
+      </header>
+      <div className="grid gap-5 rounded-3xl border p-5 sm:grid-cols-2 lg:p-7">
+        <section>
+          <h2 className="trip-label">
+            <CalendarDays />
+            Travel dates
+          </h2>
+          <p className="font-bold">{dates(trip)}</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {trip.time_zone.replaceAll("_", " ")}
+          </p>
+        </section>
+        <section>
+          <h2 className="trip-label">
+            <MapPin />
+            Destinations
+          </h2>
+          <p className="font-bold wrap-anywhere">
+            {locations(trip).join(" → ")}
+          </p>
+        </section>
+        <section>
+          <h2 className="trip-label">
+            <Wallet />
+            Estimated budget
+          </h2>
+          <p className="font-bold wrap-anywhere">{budget}</p>
+        </section>
+        <section>
+          <h2 className="trip-label">
+            <UsersRound />
+            Trip members
+          </h2>
+          <Link
+            className="inline-flex items-center gap-2"
+            href={"/trips/" + tripId + "/members"}
+          >
+            {members.length} {members.length === 1 ? "member" : "members"} · You
+            ({role})<ArrowRight size={16} />
+          </Link>
+        </section>
+      </div>
+      <section>
+        <h2 className="mb-3 text-sm font-bold text-muted-foreground">
+          Planned sections · Not yet available
+        </h2>
+        <div className="flex flex-wrap gap-2">
+          {planned.map(({ path, title, icon: Icon }) => (
+            <Link
+              className="trip-button"
+              key={path}
+              href={"/trips/" + tripId + "/" + path}
+              prefetch={false}
+            >
+              <Icon size={16} />
+              {title}
+            </Link>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}

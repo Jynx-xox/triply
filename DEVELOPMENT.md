@@ -23,6 +23,7 @@ Skip the browser download if `TEST_CHROMIUM` points to an installed compatible C
 
 - The browser test uses real form submissions, Mailpit codes, a fresh browser context with persisted HTTP-only cookies, profile edits, dark mode, logout, old and new passwords, protected routes and a cross-origin rejection.
 - The database test uses four independent signed-in clients and one anonymous client through PostgREST. It checks isolation, forgery attempts, owner-only operations, editor updates, viewer restrictions, immediate revocation and deletion. Run this suite again after every policy change.
+- The trip browser scenario exercises the trip lifecycle, upload and removal, private image access, archive cancellation, all dashboard routes, invalid dates, stale writes and direct requests from nonmembers, viewers and editors. Pure checks cover calendar boundaries and currency precision.
 
 ## Boundaries
 
@@ -34,7 +35,13 @@ The Auth insert trigger creates a private profile. The trip insert trigger creat
 | --- | --- | --- | --- | --- |
 | Read trip and roster | Yes | Yes | Yes | No |
 | Update trip content | Yes | Yes | No | No |
+| Duplicate as a new private trip | Yes | Yes | Yes | No |
+| Archive and restore | Yes | No | No | No |
 | Manage non-owner memberships | Yes | No | No | No |
 | Delete trip | Yes | No | No | No |
 
-Each account can only read and edit its own profile. Membership never grants access to another profile. Only the display name is editable. The signed-in identity supplies the profile ID.
+Each account can only read and edit its own profile row. The roster function exposes display names and roles to current members of that trip. Only the display name is editable. The signed-in identity supplies the profile ID.
+
+The first destination uses the original column. The ordered stops array holds additional destinations. Dates are date-only values. Use the trip time zone to determine today's date and integer minor units for budgets. Updates and deletions match the displayed revision. The database increments it on every update. Copies use a caller-scoped insert-select and the original owner trigger assigns the new trip to the caller.
+
+Covers are small JPEG thumbnails persisted alongside the trip under the same RLS. This keeps copies and deletion atomic. Sharp strips metadata and bounds each thumbnail to 66 KB before Base64 encoding. List and dashboard queries omit the bytes. The private cover endpoint returns only images the requesting user can read. Monitor database space and egress on the free tier.
