@@ -1,15 +1,27 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { requireTrip, roster } from "@/server/trips";
+import { requireTrip } from "@/server/trips";
+
+import { requireAccount } from "@/server/session";
+import { Members } from "@/features/collaboration/Members";
+import { History } from "@/features/collaboration/History";
 
 export default async function TripSection({
   params,
 }: PageProps<"/trips/[tripId]/[section]">) {
   const { tripId, section } = await params;
-  const { trip } = await requireTrip(tripId);
+  const { trip, role } = await requireTrip(tripId);
   if (section !== "members") notFound();
-  const members = await roster(tripId);
+  const { client } = await requireAccount();
+  const [members, links] = await Promise.all([
+    client.rpc("member_list", { target: tripId }),
+    role === "owner"
+      ? client.rpc("pending_invitations", { target: tripId })
+      : null,
+  ]);
+  if (members.error || links?.error) throw new Error("Members unavailable.");
+  if (!members.data.length) notFound();
   return (
     <>
       <Link
@@ -23,19 +35,12 @@ export default async function TripSection({
         Trip members
       </h1>
 
-      <ul className="divide-y rounded-2xl border px-5">
-        {members.map((m, i) => (
-          <li key={i} className="flex items-center justify-between gap-4 py-4">
-            <span className="font-bold wrap-anywhere">
-              {m.member_name || (m.is_self ? "You" : "Member " + (i + 1))}
-              {m.is_self && m.member_name ? " (you)" : ""}
-            </span>
-            <span className="text-sm text-muted-foreground capitalize">
-              {m.member_role}
-            </span>
-          </li>
-        ))}
-      </ul>
+      <Members
+        tripId={tripId}
+        people={members.data}
+        invites={links?.data ?? []}
+      />
+      <History id={tripId} />
     </>
   );
 }

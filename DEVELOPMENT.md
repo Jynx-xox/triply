@@ -28,7 +28,7 @@ Skip the browser download if `TEST_CHROMIUM` points to an installed compatible C
 
 ## Flight monitoring
 
-Apply all four flight migrations in timestamp order. Keep the local Cron job disabled, Vault unconfigured and both optional environment variables empty. The local test command requires Docker access to `supabase_db_triply`. It runs [transaction tests](tests/flight-worker.sql) inside a rollback with a disposable Vault secret, checks normalization and partial responses, and exercises tracker controls, read access, revocation, chart rendering and personal alerts in the local application. Price fixtures exist only in tests. Never use a live provider key for verification.
+Apply all four flight migrations in timestamp order. Keep the local Cron job disabled, Vault unconfigured and both pricing environment variables empty. The local test command requires Docker access to `supabase_db_triply`. It runs [transaction tests](tests/flight-worker.sql) inside a rollback with a disposable Vault secret, checks normalization and partial responses, and exercises tracker controls, read access, revocation, chart rendering and personal alerts in the local application. Price fixtures exist only in tests. Never use a live provider key for verification.
 
 Trip members read current observations through RLS. Use `manage_flight` for membership-checked, revision-checked writes, including each member’s own notification preferences. A change in canonical search parameters creates a new baseline. The read cursor and a unique observation per tracker and timestamp prevent repeat alerts. A target-only edit preserves the baseline.
 
@@ -60,6 +60,14 @@ Wall times are relative to the trip's IANA zone. PostgreSQL resolves actual inst
 
 Only load Leaflet in the browser on explicit map use. Keep the visible attribution and origin-only tile referrer. Browser cache headers are respected. Do not add automated tile prefetches, address lookups or offline tile storage.
 
+## Collaboration
+
+Apply `20261218020000_collaboration.sql` and then `20261218021000_activity_history.sql` after expenses. The activity history trigger ignores position-only shifts of neighboring rows. Keep writing `day` for the target of each move. If Realtime was excluded, stop Supabase without resetting it and restart using the README command. The integration suite enables the relay on its own Next.js process. Verify single-use concurrent redemption, expiry, cancellation, stale member versions, owner protection, leaving and revocation with separate authenticated clients. Chromium checks actual live updates and removal on an open trip.
+
+Use `issue_invitation`, `accept_invitation`, `revoke_invitation` and `change_member` for writes. Never grant membership DML directly. Treat the link fragment as a bearer secret. Only its digest is persisted in the database. The join page removes the fragment and can carry it through authentication in a short-lived HttpOnly cookie. Never log the request body or include links in activity history.
+
+The server subscribes to the signed-in user's RLS-scoped `trip_sync` row using Supabase Realtime and relays opaque changes over a same-origin event stream. Re-read the stamp after subscribing to catch missed changes. Removal leaves a frozen revocation signal. No further changes reach that user. Reload data under the current session and retain optimistic revisions for writes. Limit history to 100 events per trip. Keep private booking events visible only to their creator and the owner. Never put confirmation codes, filenames, personal notification settings or invitation secrets into history.
+
 ## Boundaries
 
 `src/proxy.ts` refreshes session cookies. Server pages and mutations verify identity through Supabase Auth independently. Form POSTs require the exact configured Origin. Private responses use no-store caching. The theme preference is separate from authentication. Auth codes are submitted by POST and never carried in URLs.
@@ -69,10 +77,12 @@ The Auth insert trigger creates a private profile. The trip insert trigger creat
 | Action | Owner | Editor | Viewer | Nonmember |
 | --- | --- | --- | --- | --- |
 | Read trip and roster | Yes | Yes | Yes | No |
-| Update trip content | Yes | Yes | No | No |
+| Update itinerary, expenses and shared trackers | Yes | Yes | No | No |
 | Duplicate as a new private trip | Yes | Yes | Yes | No |
 | Archive and restore | Yes | No | No | No |
-| Manage non-owner memberships | Yes | No | No | No |
+| Change trip settings and budget | Yes | No | No | No |
+| Leave trip | No | Yes | Yes | No |
+| Manage invitations and non-owner memberships | Yes | No | No | No |
 | Delete trip | Yes | No | No | No |
 
 Each account can only read and edit its own profile row. The roster function exposes display names and roles to current members of that trip. Only the display name is editable. The signed-in identity supplies the profile ID.

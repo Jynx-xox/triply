@@ -77,6 +77,7 @@ export default async function Expenses({
         revision={trip.revision}
         today={today}
         edit={role !== "viewer"}
+        owner={role === "owner"}
       />
     </>
   );

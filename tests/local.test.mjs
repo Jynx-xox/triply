@@ -1,3 +1,10 @@
+import {
+  issue,
+  invite,
+  changeMember,
+  checkCollaboration,
+} from "./collaboration.mjs";
+import { localSQL } from "./flights.mjs";
 import { test } from "node:test";
 import { spawn } from "node:child_process";
 import process from "node:process";
@@ -121,11 +128,16 @@ test("real Auth and PostgREST enforce profile and trip policies", async () => {
     success(await other.db.rpc("trip_roster", { target: id })),
     [],
   );
-  success(
-    await members.insert([
-      { trip_id: id, user_id: editor.id, role: "editor" },
-      { trip_id: id, user_id: viewer.id, role: "viewer" },
-    ]),
+  await invite(owner.db, editor.db, id, "editor");
+  await invite(owner.db, viewer.db, id);
+  await checkCollaboration(
+    id,
+    owner,
+    editor,
+    viewer,
+    other,
+    client(),
+    localSQL,
   );
   assert.equal(
     success(await viewer.db.from("trip_members").select().eq("trip_id", id))
@@ -162,7 +174,7 @@ test("real Auth and PostgREST enforce profile and trip policies", async () => {
         .insert({ trip_id: id, user_id: other.id, role: "editor" })
     ).error,
   );
-  for (const actor of [other, viewer]) {
+  for (const actor of [other, viewer, editor]) {
     assert.deepEqual(
       success(
         await actor.db
@@ -174,20 +186,15 @@ test("real Auth and PostgREST enforce profile and trip policies", async () => {
       [],
     );
   }
-  assert.deepEqual(
-    success(
+  assert.ok(
+    (
       await editor.db
         .from("trip_members")
         .update({ role: "owner" })
         .eq("user_id", editor.id)
-        .select(),
-    ),
-    [],
+    ).error,
   );
-  assert.deepEqual(
-    success(await members.delete().eq("user_id", owner.id).select()),
-    [],
-  );
+  assert.ok((await members.delete().eq("user_id", owner.id)).error);
   assert.ok(
     (await members.update({ role: "owner" }).eq("user_id", editor.id)).error,
   );
@@ -199,16 +206,18 @@ test("real Auth and PostgREST enforce profile and trip policies", async () => {
     success(await editor.db.from("trips").delete().eq("id", id).select()),
     [],
   );
-  assert.ok(
-    (
+  assert.deepEqual(
+    success(
       await editor.db
         .from("trips")
         .update({ archived_at: new Date().toISOString() })
         .eq("id", id)
-    ).error,
+        .select(),
+    ),
+    [],
   );
   success(
-    await editor.db
+    await owner.db
       .from("trips")
       .update({ title: "Updated" })
       .eq("id", id)
@@ -219,7 +228,7 @@ test("real Auth and PostgREST enforce profile and trip policies", async () => {
     success(await viewer.db.from("trips").select().eq("id", id).single()).title,
     "Updated",
   );
-  success(await members.delete().eq("user_id", editor.id).select().single());
+  await changeMember(owner.db, id, editor.id);
   assert.deepEqual(
     success(await editor.db.from("trips").select().eq("id", id)),
     [],
@@ -247,6 +256,7 @@ test("browser authentication, trip and itinerary lifecycle", async (t) => {
     ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1"],
     {
       windowsHide: true,
+      env: { ...process.env, TRIPLY_REALTIME: "1" },
       stdio: ["ignore", "pipe", "inherit"],
     },
   );
@@ -352,10 +362,43 @@ test("browser authentication, trip and itinerary lifecycle", async (t) => {
     "/login",
   );
   await submit({ email, password }, "/login");
-  await submit({ email, password: updated }, "/trips");
+  const other = (await account()).db;
+  const { id } = success(
+    await other
+      .from("trips")
+      .insert({
+        title: "Invitation test",
+        destination: "Kyoto",
+        time_zone: "Asia/Tokyo",
+        start_date: "2099-03-01",
+        end_date: "2099-03-02",
+      })
+      .select("id")
+      .single(),
+  );
+  const { secret } = await issue(other, id);
+  await page.goto(origin + "/join#" + secret);
+  await page.getByRole("button", { name: "Sign in to join" }).click();
+  await page.waitForURL(origin + "/login");
+  assert.ok(
+    (await page.context().cookies()).some(
+      (c) => c.name === "triply-invite" && c.httpOnly,
+    ),
+  );
+  await submit({ email, password: updated }, "/join");
+  await page.getByRole("button", { name: "Join trip" }).click();
+  await page.waitForURL(origin + "/trips/" + id);
+  assert.ok(
+    !(await page.context().cookies()).some((c) => c.name === "triply-invite"),
+  );
+  await page.goto(origin + "/trips/" + id + "/members");
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Leave trip" }).click();
+  await page.waitForURL(origin + "/trips");
+  success(await other.from("trips").delete().eq("id", id));
   const owner = client();
   success(await owner.auth.signInWithPassword({ email, password: updated }));
-  await exerciseTrips(page, owner, origin, (await account()).db);
+  await exerciseTrips(page, owner, origin, other);
   await exerciseItinerary(page, owner, origin, async () =>
     submit({ email, password: updated }, "/trips"),
   );

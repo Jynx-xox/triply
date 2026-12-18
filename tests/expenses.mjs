@@ -1,3 +1,4 @@
+import { invite, changeMember } from "./collaboration.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -146,10 +147,7 @@ export async function exerciseExpenses(
     trip_id,
     user_id: (await other.auth.getUser()).data.user.id,
   };
-  assert.ifError(
-    (await owner.from("trip_members").insert({ ...membership, role: "viewer" }))
-      .error,
-  );
+  await invite(owner, other, membership.trip_id);
   const storage = other.storage.from("triply-documents");
   const key = "receipts/" + doc.split("/").pop();
   assert.ok((await storage.download(key)).data);
@@ -157,9 +155,7 @@ export async function exerciseExpenses(
     (await other.from("expenses").delete().eq("id", record.id).select()).data,
     [],
   );
-  assert.ifError(
-    (await owner.from("trip_members").delete().match(membership)).error,
-  );
+  await changeMember(owner, membership.trip_id, membership.user_id);
   assert.ok((await storage.download(key)).error);
   page.once("dialog", (d) => d.accept());
   await save("Remove receipt");

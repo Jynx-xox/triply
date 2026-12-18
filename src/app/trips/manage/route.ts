@@ -63,7 +63,8 @@ export async function POST(request: Request) {
   const done = (destination: string) => Response.json({ destination });
   if (action !== "create") {
     const access = await tripAccess(id);
-    if (!access) return denied();
+    if (!access || (action !== "duplicate" && access.role !== "owner"))
+      return denied();
     if (revision !== access.trip.revision) return conflict();
     if (action === "duplicate") {
       const { data, error } = await client.rpc("copy_trip", {
@@ -73,7 +74,6 @@ export async function POST(request: Request) {
       return error || !data ? conflict() : done("/trips/" + data);
     }
     if (action !== "edit") {
-      if (access.role !== "owner") return denied();
       if (!["delete", "archive", "restore"].includes(action))
         return fail("Invalid operation.");
       const query =
@@ -102,7 +102,6 @@ export async function POST(request: Request) {
             : "/trips",
       );
     }
-    if (access.role === "viewer") return denied();
   }
   const title = field("title");
   const places = form.getAll("place").map((value) => String(value).trim());

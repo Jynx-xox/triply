@@ -1,3 +1,4 @@
+import { invite, changeMember } from "./collaboration.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { URL } from "node:url";
@@ -161,10 +162,7 @@ export async function exerciseFlights(page, owner, origin, path, other) {
   };
   assert.equal(await visible("flight_trackers", "id"), 0);
   assert.equal(await visible("flight_prices", "tracker_id"), 0);
-  assert.ifError(
-    (await owner.from("trip_members").insert({ ...membership, role: "viewer" }))
-      .error,
-  );
+  await invite(owner, other, membership.trip_id);
   assert.equal(await visible("flight_prices", "tracker_id"), 2);
   assert.equal(await visible("flight_follows", "tracker_id"), 0);
   const mutation = {
@@ -178,9 +176,15 @@ export async function exerciseFlights(page, owner, origin, path, other) {
   assert.ifError(
     (await other.rpc("manage_flight", { ...mutation, action: "follow" })).error,
   );
-  assert.ifError(
-    (await owner.from("trip_members").delete().match(membership)).error,
-  );
+  const drops = async () => {
+    const { error, data } = await other.rpc("flight_drops");
+    assert.ifError(error);
+    return data;
+  };
+  assert.deepEqual(await drops(), []);
+  await changeMember(owner, membership.trip_id, membership.user_id);
+  assert.deepEqual(await drops(), []);
+  assert.equal(await visible("flight_follows", "tracker_id"), 0);
   assert.equal(await visible("flight_prices", "tracker_id"), 0);
   assert.ok(
     (await other.rpc("manage_flight", { ...mutation, action: "follow" })).error,

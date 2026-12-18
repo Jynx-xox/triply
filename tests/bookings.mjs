@@ -1,3 +1,4 @@
+import { invite, changeMember } from "./collaboration.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Buffer } from "node:buffer";
@@ -153,9 +154,7 @@ export async function exerciseBookings(
     trip_id,
     user_id: (await other.auth.getUser()).data.user.id,
   };
-  ok(
-    await owner.from("trip_members").insert({ ...membership, role: "viewer" }),
-  );
+  await invite(owner, other, membership.trip_id);
   const visible = async () =>
     ok(await other.from("reservations").select().eq("trip_id", trip_id));
   assert.deepEqual(await visible(), []);
@@ -199,6 +198,13 @@ export async function exerciseBookings(
   assert.equal(response.status(), 200);
   assert.match(response.headers()["content-disposition"], /attachment/);
   assert.equal((await globalThis.fetch(doc)).status, 404);
+  const events = async () =>
+    ok(
+      await other.from("trip_history").select("summary").eq("trip_id", trip_id),
+    );
+  assert.ok(
+    !(await events()).some((e) => /reservation|document/.test(e.summary)),
+  );
   const bucket = other.storage.from("triply-documents");
   assert.ok((await bucket.download(file.id)).error);
   assert.ok((await owner.from("reservations").delete().eq("id", b.id)).error);
@@ -236,12 +242,15 @@ export async function exerciseBookings(
   await save("Save reservation", "bookings");
   await page.getByText("All trip members").waitFor();
   assert.equal((await visible()).length, 1);
+  assert.ok(
+    (await events()).some((e) => e.summary === "updated a reservation"),
+  );
   assert.ok(ok(await bucket.download(file.id)).size);
   assert.deepEqual(
     ok(await other.from("reservations").delete().eq("id", b.id).select()),
     [],
   );
-  ok(await owner.from("trip_members").delete().match(membership));
+  await changeMember(owner, membership.trip_id, membership.user_id);
   assert.ok((await bucket.download(file.id)).error);
   await page.goto(url);
   await page.getByRole("link", { name: "Booked stay" }).click();

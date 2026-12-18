@@ -1,6 +1,6 @@
 # Triply product requirements
 
-**Status** — Email authentication, profiles, settings, trip management, member rosters, interactive itineraries, reservations, private attachments and optional flight and accommodation tracking are implemented. Trip budgets, expense splits, receipts and recorded settlements are implemented. Invitations remain future work. Unfinished sections are labeled and do not contribute placeholder dashboard totals.
+**Status** — Email authentication, profiles, settings, trip management, member rosters, interactive itineraries, reservations, private attachments and optional flight and accommodation tracking are implemented. Trip budgets, expense splits, receipts and recorded settlements are implemented. Single-use invitations, role management, recent changes and optional live updates are implemented. Unfinished sections are labeled and do not contribute placeholder dashboard totals.
 
 ## Purpose and audience
 
@@ -25,8 +25,8 @@ Registration and password recovery use single-use email codes. Users can sign in
 | Capability | Acceptance criteria |
 | --- | --- |
 | Accounts and trips | A signed-in traveler can create a trip with a title, ordered destinations, valid date range, time zone, currency, optional estimated budget and a themed or uploaded cover. Show upcoming, ongoing and past trips using local dates. Owners confirm archive and deletion and can restore archived trips. Any member can create a private copy without sharing it. Saved changes survive a new session. |
-| Membership | An owner can share an expiring, revocable invitation. A signed-in recipient can accept once. Editors can change shared trip content, viewers can read it, and only owners manage access or delete the trip. A traveler listed for expense splitting gains no account access. |
-| Shared edits | Members see persisted changes on refresh. Concurrent edits to the same record preserve the newer saved version and offer the other editor a chance to reload or reconcile. Revoked members lose server access on their next request, including direct links. |
+| Membership | Owners manually share single-use viewer or editor links that expire in 48 hours. They can revoke links, change roles and remove members. Joining requires sign-in and explicit confirmation. Non-owners can leave. Editors can change shared trip content, viewers can read it, and only owners manage settings, budgets and access or delete the trip. A traveler listed for expense splitting gains no account access. |
+| Shared edits | Members see shared activity, reservation, expense and tracker changes on refresh or automatically with live updates enabled. Show recent changes with actor and time, respecting booking privacy and owner-only invitations. Concurrent edits to the same record preserve the newer saved version and offer the other editor a chance to reload or reconcile. Revoked members lose server access on their next request, including direct links. |
 
 ### 2. Itineraries, reservations and costs
 

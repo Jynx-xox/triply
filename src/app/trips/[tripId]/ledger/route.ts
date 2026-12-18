@@ -29,6 +29,8 @@ export async function POST(
   }
   if (field("base") !== base) return conflict();
   if (action === "budget") {
+    if (role !== "owner")
+      return fail("Only the owner can change the trip budget.", 403);
     const estimates: Record<string, number> = {};
     for (const c of categories) {
       const value = minorUnits(field(c), base);
