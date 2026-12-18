@@ -36,5 +36,7 @@ export const config = {
     "/reset",
     "/trips/:path*",
     "/settings/:path*",
+    "/join",
+    "/invitations",
   ],
 };

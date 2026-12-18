@@ -612,22 +612,64 @@ export type Database = {
           },
         ];
       };
+      trip_history: {
+        Row: {
+          actor: string;
+          creator: string | null;
+          id: string;
+          occurred_at: string;
+          restricted: boolean;
+          summary: string;
+          trip_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          actor: string;
+          creator?: string | null;
+          id?: string;
+          occurred_at?: string;
+          restricted?: boolean;
+          summary: string;
+          trip_id: string;
+        };
+        Update: {
+          actor?: string;
+          creator?: string | null;
+          id?: string;
+          occurred_at?: string;
+          restricted?: boolean;
+          summary?: string;
+          trip_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "trip_history_trip_id_fkey";
+            columns: ["trip_id"];
+            isOneToOne: false;
+            referencedRelation: "trips";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       trip_members: {
         Row: {
           role: Database["public"]["Enums"]["trip_role"];
           trip_id: string;
           user_id: string;
+          version: string;
         };
         ComputedFields: never;
         Insert: {
           role: Database["public"]["Enums"]["trip_role"];
           trip_id: string;
           user_id: string;
+          version?: string;
         };
         Update: {
           role?: Database["public"]["Enums"]["trip_role"];
           trip_id?: string;
           user_id?: string;
+          version?: string;
         };
         Relationships: [
           {
@@ -642,6 +684,46 @@ export type Database = {
             columns: ["user_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      trip_sync: {
+        Row: {
+          id: string;
+          recipient: string;
+          revoked: boolean;
+          stamp: string;
+          trip_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          recipient: string;
+          revoked?: boolean;
+          stamp?: string;
+          trip_id: string;
+        };
+        Update: {
+          id?: string;
+          recipient?: string;
+          revoked?: boolean;
+          stamp?: string;
+          trip_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "trip_sync_recipient_fkey";
+            columns: ["recipient"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "trip_sync_trip_id_fkey";
+            columns: ["trip_id"];
+            isOneToOne: false;
+            referencedRelation: "trips";
             referencedColumns: ["id"];
           },
         ];
@@ -720,6 +802,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      accept_invitation: { Args: { secret: string }; Returns: string };
       change_activity: {
         Args: {
           expected_revision: number;
@@ -729,6 +812,15 @@ export type Database = {
           target: string;
         };
         Returns: string;
+      };
+      change_member: {
+        Args: {
+          expected: string;
+          operation: string;
+          person: string;
+          target: string;
+        };
+        Returns: boolean;
       };
       claim_flight: {
         Args: { manual_id?: string; proof: string };
@@ -753,6 +845,17 @@ export type Database = {
           previous_minor: number;
           tracker_id: string;
           trip_id: string;
+        }[];
+      };
+      issue_invitation: {
+        Args: {
+          access_role: Database["public"]["Enums"]["trip_role"];
+          target: string;
+        };
+        Returns: {
+          expires_at: string;
+          invite_id: string;
+          secret: string;
         }[];
       };
       manage_flight: {
@@ -783,6 +886,24 @@ export type Database = {
         };
         Returns: string;
       };
+      member_list: {
+        Args: { target: string };
+        Returns: {
+          is_self: boolean;
+          member_id: string;
+          member_name: string;
+          member_role: Database["public"]["Enums"]["trip_role"];
+          version: string;
+        }[];
+      };
+      pending_invitations: {
+        Args: { target: string };
+        Returns: {
+          access_role: Database["public"]["Enums"]["trip_role"];
+          expires_at: string;
+          invite_id: string;
+        }[];
+      };
       reserve_travel: {
         Args: {
           hour_left: number;
@@ -791,6 +912,10 @@ export type Database = {
           proof: string;
           searches_left: number;
         };
+        Returns: boolean;
+      };
+      revoke_invitation: {
+        Args: { invite: string; target: string };
         Returns: boolean;
       };
       schedule_booking: {

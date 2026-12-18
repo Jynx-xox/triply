@@ -171,7 +171,7 @@ export default async function Reservations({
               )}
               {edit && (
                 <div className="flex flex-wrap gap-2">
-                  <BookingEditor {...props} booking={b} />
+                  <BookingEditor {...props} booking={b} key={b.revision} />
                   {b.shared && !b.activity_id && (
                     <TripForm
                       path={path}

@@ -32,6 +32,7 @@ export async function POST(
   const back = action === "logout" ? "settings" : action;
   const { origin } = config;
   function go(page: string, issue?: keyof typeof messages) {
+    if (page === "trips" && jar.has("triply-invite")) page = "join";
     const target = new URL("/" + page, origin);
     if (issue) target.searchParams.set("notice", issue);
     return NextResponse.redirect(target, {
@@ -53,6 +54,7 @@ export async function POST(
     const form = await request.formData();
     const field = (name: string) => String(form.get(name) ?? "");
     if (action === "logout") {
+      jar.delete("triply-invite");
       const { error } = await client.auth.signOut({ scope: "local" });
       return error ? go(back, "unavailable") : go("login", "signedout");
     }

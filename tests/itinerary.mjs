@@ -1,3 +1,4 @@
+import { invite, changeMember } from "./collaboration.mjs";
 import assert from "node:assert/strict";
 import process from "node:process";
 import { conflicts } from "../src/features/itinerary/model.ts";
@@ -18,10 +19,7 @@ const trip = {
 export async function checkItinerary(owner, editor, outsider) {
   const db = owner.db;
   const { id } = success(await db.from("trips").insert(trip).select().single());
-  const members = db.from("trip_members");
-  success(
-    await members.insert({ trip_id: id, user_id: editor.id, role: "viewer" }),
-  );
+  await invite(db, editor.db, id);
   const change = (actor, revision, operation, payload = {}, item = id) =>
     actor.db.rpc("change_activity", {
       target: id,
@@ -62,7 +60,7 @@ export async function checkItinerary(owner, editor, outsider) {
   assert.ok(
     (await editor.db.from("activities").delete().eq("id", first)).error,
   );
-  success(await members.update({ role: "editor" }).eq("user_id", editor.id));
+  await changeMember(db, id, editor.id, "editor");
   const next = {
     title: "Meet",
     category: "General",
@@ -91,7 +89,15 @@ export async function checkItinerary(owner, editor, outsider) {
     (await rows(owner)).map((a) => a.position),
     [1, 2, 3],
   );
-  success(await members.delete().eq("user_id", editor.id));
+  const history = success(
+    await editor.db.from("trip_history").select("summary").eq("trip_id", id),
+  );
+  assert.equal(
+    history.filter((e) => e.summary.includes("an activity")).length,
+    4,
+  );
+  assert.ok(history.some((e) => e.summary === "moved an activity · Meet"));
+  await changeMember(db, id, editor.id);
   assert.deepEqual(await rows(editor), []);
   assert.equal(
     (await change(editor, 5, "delete", {}, first)).error?.code,

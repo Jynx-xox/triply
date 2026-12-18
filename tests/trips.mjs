@@ -1,3 +1,4 @@
+import { issue, changeMember } from "./collaboration.mjs";
 import assert from "node:assert/strict";
 import process from "node:process";
 import sharp from "sharp";
@@ -105,27 +106,77 @@ export async function exerciseTrips(page, owner, origin, other) {
     assert.equal(await request(action), 403);
   await page.goto(origin + "/trips/" + privateTrip.id + "/members");
   await page.getByText("Trip unavailable").waitFor();
-  const members = other.from("trip_members");
-  assert.ok(
-    !(
-      await members.insert({
-        trip_id: privateTrip.id,
-        user_id: actor,
-        role: "viewer",
-      })
+  const base = origin + "/trips/" + privateTrip.id;
+  assert.equal((await page.request.get(base + "/updates")).status(), 403);
+  const { secret } = await issue(other, privateTrip.id);
+  await page.goto(origin + "/join#" + secret);
+  await button("Join trip");
+  await page.waitForURL(base);
+  await page.getByRole("heading", { name: "Restricted" }).waitFor();
+  await page
+    .getByRole("button", { name: "Live updates", exact: true })
+    .waitFor({ timeout: 15000 });
+  assert.ifError(
+    (
+      await other
+        .from("trips")
+        .update({ title: "Live trip" })
+        .eq("id", privateTrip.id)
     ).error,
   );
-  await page.goto(origin + "/trips?view=Past");
-  await page.getByText("Restricted").click();
-  await page.getByRole("heading", { name: "Restricted" }).waitFor();
+  await page
+    .getByRole("heading", { name: "Live trip" })
+    .waitFor({ timeout: 12000 });
+  assert.equal(
+    (
+      await page.request.post(base + "/membership", {
+        headers: { Origin: origin },
+        form: { action: "invite", role: "editor" },
+      })
+    ).status(),
+    403,
+  );
   assert.equal(await page.getByText("Edit trip").count(), 0);
   assert.equal(await request("edit"), 403);
-  assert.ok(
-    !(await members.update({ role: "editor" }).eq("user_id", actor)).error,
-  );
+  await changeMember(other, privateTrip.id, actor, "editor");
+  await page.getByText(/You \(editor\)/).waitFor({ timeout: 12000 });
+  assert.equal(await request("edit"), 403);
   assert.equal(await request("archive"), 403);
   assert.equal(await request("delete"), 403);
-  assert.ok(!(await members.delete().eq("user_id", actor)).error);
+  await link("Open itinerary");
+  await page
+    .getByRole("button", { name: "Add activity", exact: true })
+    .waitFor();
+  const change = async (title, expected_revision, item = privateTrip.id) => {
+    const { data, error } = await other.rpc("change_activity", {
+      target: privateTrip.id,
+      item,
+      operation: item === privateTrip.id ? "create" : "edit",
+      expected_revision,
+      payload: { title, category: "Attraction", day: privateTrip.start_date },
+    });
+    assert.ifError(error);
+    return data;
+  };
+  const activity = await change("Gallery", 2);
+  const row = page.locator("li[data-slot]").filter({ hasText: "Gallery" });
+  await row.locator("summary").click();
+  await row.getByText("Edit", { exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  const draft = dialog.locator('[name="title"]');
+  await draft.fill("Unsaved edit");
+  await change("Museum", 3, activity);
+  await page.getByText(/Changes available/).waitFor();
+  assert.equal(await draft.inputValue(), "Unsaved edit");
+  await dialog.getByRole("button", { name: "Save changes" }).click();
+  await dialog.getByText(/This itinerary changed/).waitFor();
+  await page.reload();
+  await page.getByRole("heading", { name: "Museum", exact: true }).waitFor();
+  await page
+    .getByRole("button", { name: "Live updates", exact: true })
+    .waitFor({ timeout: 15000 });
+  await changeMember(other, privateTrip.id, actor);
+  await page.waitForURL(origin + "/trips", { timeout: 12000 });
   assert.equal(await request("duplicate"), 403);
   await other.from("trips").delete().eq("id", privateTrip.id);
   await page.goto(origin + path);
@@ -138,7 +189,33 @@ export async function exerciseTrips(page, owner, origin, other) {
     await page
       .getByText(section === "members" ? "Test traveler (you)" : /is planned/)
       .waitFor();
+    await button("Create link");
+    const generated = page.getByLabel("Invitation link");
+    await generated.waitFor();
+    assert.ok((await generated.inputValue()).startsWith(origin + "/join#"));
     await fits();
+    page.once("dialog", (d) => d.accept());
+    await button("Revoke");
+    await generated.waitFor({ state: "detached" });
+    await button("Create link");
+    const token = (await generated.inputValue()).split("#")[1];
+    const result = await other.rpc("accept_invitation", { secret: token });
+    assert.ifError(result.error);
+    assert.equal(result.data, id);
+    const promote = page.getByRole("button", { name: /^Make editor/ });
+    await promote.waitFor();
+    await fits();
+    page.once("dialog", (d) => d.accept());
+    await promote.click();
+    await page.getByRole("button", { name: /^Make viewer/ }).waitFor();
+    const remove = page.getByRole("button", { name: /^Remove / });
+    page.once("dialog", (d) => d.accept());
+    await remove.click();
+    await remove.waitFor({ state: "detached" });
+    assert.deepEqual(
+      (await other.from("trips").select("id").eq("id", id)).data,
+      [],
+    );
   }
   await page.setViewportSize({ width: 1280, height: 840 });
   await page.goto(origin + path);

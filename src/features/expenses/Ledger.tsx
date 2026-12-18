@@ -27,6 +27,7 @@ type Props = {
   today: string;
   revision: number;
   edit: boolean;
+  owner: boolean;
   estimates: Record<string, number>;
   budget: number | null;
 };
@@ -51,6 +52,7 @@ export function Ledger({
   base,
   today,
   edit,
+  owner,
   revision,
   estimates,
   budget,
@@ -151,7 +153,7 @@ export function Ledger({
             {budget !== null &&
               "Unallocated " + money(BigInt(budget) - planned) + "."}
           </p>
-          {edit && (
+          {owner && (
             <TripForm
               key={revision}
               path={path}

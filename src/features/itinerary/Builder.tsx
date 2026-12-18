@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   CalendarDays,
@@ -58,6 +58,7 @@ export function Builder({
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
+  const editingRevision = useRef(trip.revision);
   const [edit, setEdit] = useState<Edit | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -92,7 +93,10 @@ export function Builder({
       );
   function save(data: FormData) {
     if (pending) return;
-    data.set("revision", String(trip.revision));
+    data.set(
+      "revision",
+      String(edit ? editingRevision.current : trip.revision),
+    );
     setError("");
     setMessage("");
     start(async () => {
@@ -125,7 +129,10 @@ export function Builder({
       data.set("operation", "duplicate");
       data.set("id", action.item.id);
       save(data);
-    } else setEdit(action);
+    } else {
+      editingRevision.current = trip.revision;
+      setEdit(action);
+    }
   }
   function move(item: Activity, day: string, slot: number) {
     const data = new FormData();
@@ -327,7 +334,7 @@ export function Builder({
           {(!filtered || byDay.has("")) && section("")}
         </>
       )}
-      {edit && (
+      {editable && edit && (
         <Editor
           edit={edit}
           trip={trip}

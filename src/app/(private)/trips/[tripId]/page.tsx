@@ -1,3 +1,4 @@
+import { History } from "@/features/collaboration/History";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -192,6 +193,7 @@ export default async function Overview({
         <Wallet size={16} />
         Budget and expenses <ArrowRight size={16} />
       </Link>
+      <History id={tripId} limit={5} />
     </div>
   );
 }
