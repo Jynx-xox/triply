@@ -1,3 +1,4 @@
+import { TripTools } from "@/components/TripTools";
 import { History } from "@/features/collaboration/History";
 import Link from "next/link";
 import {
@@ -43,30 +44,35 @@ export default async function Overview({
             10 ** (money.resolvedOptions().maximumFractionDigits ?? 2),
         );
   return (
-    <div className="space-y-6">
-      <Link
-        href={trip.archived_at ? "/trips?view=Archived" : "/trips"}
-        className="inline-flex items-center gap-2 text-sm"
-      >
-        <ArrowLeft size={16} />
-        My trips
-      </Link>
-      <div className="relative h-40 overflow-hidden rounded-3xl sm:h-56 lg:h-64">
+    <div className="flex flex-col gap-4 sm:gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
+        <Link
+          href={trip.archived_at ? "/trips?view=Archived" : "/trips"}
+          className="inline-flex items-center gap-2 text-sm"
+        >
+          <ArrowLeft size={16} />
+          My trips
+        </Link>
+        <TripTools id={tripId} />
+      </div>
+      <div className="relative h-28 overflow-hidden rounded-3xl sm:h-56 lg:h-64">
         <Cover trip={trip} />
       </div>
       <header>
         <p className="mb-1 text-sm font-bold text-primary">{phase(trip)}</p>
-        <h1 className="mb-5 text-3xl font-extrabold tracking-tight wrap-anywhere sm:text-4xl">
+        <h1 className="text-2xl font-extrabold tracking-tight wrap-anywhere sm:text-4xl">
           {trip.title}
         </h1>
+      </header>
+      <div className="order-last sm:order-none">
         <TripActions
           id={trip.id}
           role={role}
           revision={trip.revision}
           archived={!!trip.archived_at}
         />
-      </header>
-      <div className="grid gap-5 rounded-3xl border p-5 sm:grid-cols-2 lg:p-7">
+      </div>
+      <div className="grid gap-4 rounded-3xl border p-4 min-[370px]:grid-cols-2 max-sm:text-sm lg:p-7">
         <section>
           <h2 className="trip-label">
             <CalendarDays />
@@ -107,7 +113,7 @@ export default async function Overview({
           </Link>
         </section>
       </div>
-      <section className="rounded-3xl border p-5 lg:p-7">
+      <section className="rounded-3xl border p-4 lg:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-xl font-extrabold">Itinerary</h2>
           <Link
@@ -139,7 +145,7 @@ export default async function Overview({
           </p>
         )}
       </section>
-      <section className="rounded-3xl border p-5 lg:p-7">
+      <section className="rounded-3xl border p-4 lg:p-7">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-xl font-extrabold">Upcoming reservations</h2>
           <Link
@@ -175,7 +181,7 @@ export default async function Overview({
           </p>
         )}
       </section>
-      <div className="flex flex-wrap gap-3">
+      <div className="grid gap-2 sm:grid-cols-3">
         <Link href={"/trips/" + tripId + "/flights"} className="trip-button">
           <Plane size={17} />
           Flight trackers
@@ -188,11 +194,11 @@ export default async function Overview({
           <BedDouble size={17} />
           Accommodation <ArrowRight size={16} />
         </Link>
+        <Link href={"/trips/" + tripId + "/expenses"} className="trip-button">
+          <Wallet size={16} />
+          Budget and expenses <ArrowRight size={16} />
+        </Link>
       </div>
-      <Link href={"/trips/" + tripId + "/expenses"} className="trip-button">
-        <Wallet size={16} />
-        Budget and expenses <ArrowRight size={16} />
-      </Link>
       <History id={tripId} limit={5} />
     </div>
   );

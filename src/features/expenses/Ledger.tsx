@@ -83,8 +83,8 @@ export function Ledger({
         <h1 className="text-3xl font-extrabold tracking-tight">Expenses</h1>
         {edit && <EntryEditor {...props} />}
       </header>
-      <div className="grid gap-4 rounded-3xl bg-muted p-5 sm:grid-cols-3">
-        <div>
+      <div className="grid grid-cols-2 gap-4 rounded-3xl bg-muted p-5 sm:grid-cols-3">
+        <div className="col-span-2 sm:col-auto">
           <p className="trip-label">Remaining budget</p>
           <strong
             className={
@@ -108,7 +108,10 @@ export function Ledger({
           </strong>
         </div>
       </div>
-      <nav aria-label="Expense views" className="flex flex-wrap gap-2">
+      <nav
+        aria-label="Expense views"
+        className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"
+      >
         {["Expenses", "Budget", "Balances", "Analytics"].map((t) => (
           <button
             className={"trip-button " + (t === tab ? "primary" : "")}

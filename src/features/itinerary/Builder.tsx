@@ -166,9 +166,9 @@ export function Builder({
   );
   const links = visible.filter((a) => mapLink(a));
   return (
-    <div className="space-y-5">
+    <div className="space-y-3 sm:space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
+        <h1 className="text-2xl font-extrabold tracking-tight sm:text-4xl">
           Itinerary
         </h1>
         {editable ? (
@@ -187,21 +187,21 @@ export function Builder({
       <p className="text-sm text-muted-foreground">
         {dates(trip)} · {trip.time_zone.replaceAll("_", " ")}
       </p>
-      <div className="flex flex-wrap gap-2 border-b">
+      <div className="grid grid-cols-3 gap-1 border-b sm:flex sm:gap-2">
         {views.map(([name, Icon]) => (
           <button
             key={name}
             aria-pressed={view === name}
-            className="inline-flex min-h-11 items-center gap-2 border-b-2 border-transparent px-1 text-sm font-bold text-muted-foreground aria-pressed:border-primary aria-pressed:text-primary sm:px-3"
+            className="inline-flex min-h-12 items-center justify-center gap-1.5 border-b-2 border-transparent px-1 text-sm font-bold text-muted-foreground aria-pressed:border-primary aria-pressed:text-primary sm:px-3"
             onClick={() => setView(name)}
           >
-            <Icon size={15} />
+            <Icon size={15} className="hidden min-[370px]:block" />
             {name}
           </button>
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <label className="flex min-h-11 min-w-0 flex-[1_1_14rem] items-center gap-2 rounded-xl border px-3 focus-within:ring-2 focus-within:ring-primary">
+        <label className="flex min-h-11 min-w-0 flex-[1_1_12rem] items-center gap-2 rounded-xl border px-3 focus-within:ring-2 focus-within:ring-primary">
           <Search size={17} />
           <input
             type="search"
@@ -214,7 +214,7 @@ export function Builder({
         </label>
         <select
           aria-label="Filter category"
-          className="min-h-11 flex-auto rounded-xl border bg-background px-3 text-sm font-semibold sm:flex-none"
+          className="min-h-11 min-w-0 flex-auto rounded-xl border bg-background px-3 text-sm font-semibold sm:flex-none"
           value={category}
           onChange={(e) => filter(e.target.value)}
         >

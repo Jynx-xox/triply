@@ -149,3 +149,111 @@
     @apply mt-2;
   }
 }
+
+/* Preserve a useful content width on small screens and around display cutouts. */
+body {
+  padding-top: env(safe-area-inset-top);
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+}
+.theme-switch {
+  margin-top: env(safe-area-inset-top);
+}
+main,
+dialog {
+  overflow-wrap: anywhere;
+}
+fieldset,
+input,
+select,
+textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+input[type="file"] {
+  width: 100%;
+  min-height: 44px;
+}
+input[type="file"]::file-selector-button {
+  min-height: 44px;
+  padding-inline: 0.75rem;
+  margin-right: 0.5rem;
+  border-radius: 0.75rem;
+  background: var(--muted);
+}
+button,
+a,
+summary {
+  touch-action: manipulation;
+}
+button.touch-none {
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+summary:focus-visible {
+  outline: 3px solid var(--primary);
+}
+dialog {
+  overscroll-behavior: contain;
+  scroll-padding-block: 5rem 7rem;
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+@media (max-width: 767px), (pointer: coarse) {
+  main :is(a, button, summary):not(.leaflet-container *) {
+    min-height: 44px;
+  }
+  main a:not(.flex, .block, .grid, .leaflet-container *) {
+    display: inline-flex;
+    align-items: center;
+  }
+  main :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+    font-size: 1rem;
+    min-height: 44px;
+  }
+  .trip-editor label:has(input[type="checkbox"]) {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    gap: 0.6rem;
+  }
+  .trip-editor label input[type="checkbox"] {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex-shrink: 0;
+    margin: 0;
+  }
+  .trip-button {
+    max-width: 100%;
+    padding-block: 0.55rem;
+    text-align: center;
+  }
+  .trip-button svg {
+    flex-shrink: 0;
+  }
+  dialog {
+    max-width: calc(100vw - 1rem);
+    scroll-padding-bottom: 9rem;
+  }
+  dialog footer {
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+  .trip-editor
+    :is(input[type="date"], input[type="time"], input[type="datetime-local"]) {
+    appearance: none;
+    display: block;
+    line-height: 1.5;
+  }
+  .trip-editor input::-webkit-date-and-time-value {
+    text-align: left;
+  }
+}
+@media (max-width: 360px) {
+  .trip-button {
+    padding-inline: 0.625rem;
+  }
+  dialog form.trip-editor,
+  dialog form.trip-editor > div.space-y-4 {
+    padding-inline: 0.85rem;
+  }
+}

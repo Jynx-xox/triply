@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#00695f" />
+    <title>Triply • Downloads</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/triply-192.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/offline.css" />
+    <script type="module" src="/offline/reader.js"></script>
+  </head>
+  <body>
+    <header>
+      <b><img src="/triply-192.png" width="38" height="38" alt="" />Triply</b
+      ><span id="status" role="status"></span>
+    </header>
+    <main>
+      <nav>
+        <a id="back" href="/trips">← My trips</a
+        ><a id="library" href="/offline.html">All downloads</a>
+      </nav>
+      <div id="message" role="status"></div>
+      <section id="list" hidden>
+        <h1>Downloads</h1>
+        <p>
+          Read-only plans on this device. Downloads expire seven days after the
+          last sync.
+        </p>
+        <div id="copies"></div>
+      </section>
+      <section id="tools" hidden>
+        <h1>Take your trip with you</h1>
+        <p>Choose what to include in your itinerary.</p>
+        <fieldset>
+          <legend>Trip information</legend>
+          <label
+            ><input type="checkbox" id="itinerary" checked />Itinerary</label
+          >
+          <label
+            ><input type="checkbox" id="reservations" />Reservation
+            summaries</label
+          >
+          <label
+            ><input type="checkbox" id="addresses" />Include addresses</label
+          >
+        </fieldset>
+        <p class="small">
+          Only download on a trusted device. Anyone using this browser profile
+          can read saved plans. Access changes are checked when you reconnect.
+          Signing out removes downloads. Exported files and printed copies stay
+          with you.
+        </p>
+        <p class="small">
+          Excludes confirmation codes, documents, notes, booking links and
+          prices.
+        </p>
+        <div class="actions">
+          <button id="save" class="primary">Download for offline use</button
+          ><button id="print">Print itinerary</button
+          ><button id="export">Export JSON</button>
+        </div>
+      </section>
+      <section id="saved" hidden>
+        <div id="sync"></div>
+        <div class="actions">
+          <button id="refresh" class="primary">Refresh download</button
+          ><button id="remove">Remove download</button>
+        </div>
+      </section>
+      <article id="plan"></article>
+      <noscript>Enable JavaScript to view downloads.</noscript>
+    </main>
+  </body>
+</html>

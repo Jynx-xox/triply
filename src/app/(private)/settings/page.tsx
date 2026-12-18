@@ -1,3 +1,4 @@
+import { Install } from "@/features/offline/Device";
 import Link from "next/link";
 import { Notice } from "@/components/Notice";
 import { Form, Field } from "@/components/ui/Form";
@@ -22,6 +23,7 @@ export default async function Settings({
         <h2 className="mb-3 text-xl font-bold">Security</h2>
         <Link href="/forgot">Reset password by email</Link>
       </div>
+      <Install />
       <Allowance />
     </section>
   );

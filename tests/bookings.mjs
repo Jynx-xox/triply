@@ -1,3 +1,4 @@
+import { exerciseOffline } from "./mobile.mjs";
 import { invite, changeMember } from "./collaboration.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -252,6 +253,7 @@ export async function exerciseBookings(
   );
   await changeMember(owner, membership.trip_id, membership.user_id);
   assert.ok((await bucket.download(file.id)).error);
+  await exerciseOffline(page, origin, path, owner);
   await page.goto(url);
   await page.getByRole("link", { name: "Booked stay" }).click();
   await page.getByText("Itinerary · Check in").click();

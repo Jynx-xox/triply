@@ -66,7 +66,7 @@ export function Day({
       data-last={count + 1}
     >
       <details open className="group/day">
-        <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 rounded-2xl bg-muted px-4">
+        <summary className="flex min-h-16 cursor-pointer list-none items-center gap-2 rounded-2xl bg-muted px-3 sm:gap-3 sm:px-4">
           <ChevronDown
             size={17}
             className="shrink-0 -rotate-90 group-open/day:rotate-0"
@@ -91,7 +91,7 @@ export function Day({
                 key={item.id}
                 id={item.id}
                 data-slot={item.position}
-                className="relative flex items-start gap-1 px-2 py-3 sm:px-4"
+                className="relative flex items-start gap-1 px-1 py-2 sm:py-3 sm:px-4"
               >
                 {edit && (
                   <MoveHandle
@@ -105,8 +105,8 @@ export function Day({
                   open={item.id === target || undefined}
                   className="group/item min-w-0 flex-1"
                 >
-                  <summary className="flex cursor-pointer list-none items-start gap-3 py-1">
-                    <span className="grid size-9 shrink-0 place-items-center rounded-full bg-muted text-primary">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-start gap-2 py-1 pr-2">
+                    <span className="hidden min-[420px]:grid size-9 shrink-0 place-items-center rounded-full bg-muted text-primary">
                       <Icon size={17} />
                     </span>
                     <div className="min-w-0 flex-1">

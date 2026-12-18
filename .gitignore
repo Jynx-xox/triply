@@ -27,3 +27,4 @@ service-account*.json
 *.key
 .DS_Store
 Thumbs.db
+/public/offline/

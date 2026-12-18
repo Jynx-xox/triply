@@ -1,6 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { forget } from "@/features/offline/storage";
 import { Copy, Link2 } from "lucide-react";
 import type { Database } from "@/server/supabase/database.types";
 import { displayTime } from "@/features/flights/model";
@@ -41,6 +42,7 @@ export function Members({
           return;
         }
         if (action === "leave") {
+          await forget(tripId).catch(() => {});
           location.replace("/trips");
           return;
         }

@@ -1,3 +1,4 @@
+import { TripTools } from "@/components/TripTools";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { itinerary } from "@/server/itinerary";
@@ -13,13 +14,16 @@ export default async function ItineraryPage({
   const target = activities.find((a) => a.id === selected)?.id;
   return (
     <>
-      <Link
-        className="mb-5 inline-flex max-w-full items-center gap-2 text-sm"
-        href={"/trips/" + id}
-      >
-        <ArrowLeft className="shrink-0" size={16} />
-        <span className="truncate">{trip.title}</span>
-      </Link>
+      <div className="mb-3 flex items-center justify-between gap-x-2">
+        <Link
+          className="inline-flex min-w-0 flex-1 items-center gap-2 text-sm"
+          href={"/trips/" + id}
+        >
+          <ArrowLeft className="shrink-0" size={16} />
+          <span className="truncate">{trip.title}</span>
+        </Link>
+        <TripTools id={id} />
+      </div>
       <Builder
         key={target ?? id}
         target={target}

@@ -1,3 +1,4 @@
+import { auditMobile, layoutIssues } from "./mobile.mjs";
 import {
   issue,
   invite,
@@ -276,7 +277,9 @@ test("browser authentication, trip and itinerary lifecycle", async (t) => {
   });
   t.after(() => browser.close());
   const email = emailAddress();
-  let page = await browser.newPage({ viewport: { width: 1280, height: 820 } });
+  let page = await (
+    await browser.newContext({ viewport: { width: 1280, height: 820 } })
+  ).newPage();
   async function submit(fields, path) {
     for (const [name, value] of Object.entries(fields))
       await page.locator("#" + name).fill(value);
@@ -290,6 +293,8 @@ test("browser authentication, trip and itinerary lifecycle", async (t) => {
       "Unexpected result " + new URL(page.url()).search,
     );
   }
+  t.after(() => assert.deepEqual(layoutIssues, []));
+  await auditMobile(page, origin);
   await page.goto(origin + "/settings");
   await page.waitForURL(origin + "/login", { timeout: 5000 });
   const denied = await page.request.post(origin + "/auth/settings", {
@@ -313,7 +318,12 @@ test("browser authentication, trip and itinerary lifecycle", async (t) => {
       cookies.every((c) => c.httpOnly && c.expires > Date.now() / 1000),
   );
   await page.context().close();
-  page = await browser.newPage({ viewport: { width: 320, height: 680 } });
+  page = await (
+    await browser.newContext({
+      hasTouch: true,
+      viewport: { width: 320, height: 680 },
+    })
+  ).newPage();
   await page.context().addCookies(cookies);
   const response = await page.goto(origin + "/settings");
   assert.match(response.headers()["cache-control"], /no-store/);

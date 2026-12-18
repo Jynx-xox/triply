@@ -8,6 +8,17 @@ Sign in and choose **My trips → New trip**. Add up to 20 destinations in trave
 
 **All** excludes archived trips. Upcoming, ongoing and past are determined by the current date in each trip’s time zone. Owners can archive, restore and permanently delete trips. Only owners change trip details and budgets. Any member can duplicate the trip settings and cover as a new private trip without copying membership, activities, trackers, reservations or attachments. The member count opens the roster.
 
+## Install Triply and take a plan offline
+
+Open Triply over HTTPS or on localhost. Choose **Settings → Install Triply** or use your browser’s installation menu. On iPhone and iPad, use **Share → Add to Home Screen** in Safari. Browser support varies. Open the installed app online before travel and save the plan in the browser or installed app you intend to use.
+
+1. Open a trip or its itinerary and choose **Offline, print & export**.
+2. Choose the itinerary, reservation summaries, or both. Addresses are optional. Select **Download for offline use** on a trusted device. Confirm the last sync time, then try opening **Downloads** in airplane mode.
+3. Use **Refresh download** online to replace the saved copy with the same selections. To change sections, make a new selection and download again. **Remove download** also works offline. Each copy expires seven days after sync. Your browser may evict site data sooner.
+4. Choose **Print itinerary** to print or save as PDF using the device print dialog. **Export JSON** saves a local file. Both fetch the current selection online without requiring an offline download. Each section supports up to 500 items. Larger sections show an error to prevent incomplete copies.
+
+Anyone with access to this browser profile can read local plans. Use a private, trusted device. Trip titles, destinations, dates, time zones, activity titles, reservation names, types and times may be sensitive. Keep secrets out of names and addresses. No documents, confirmation fields, notes, booking links, credentials or map tiles are included. Downloads are read-only. Edits are never queued. Signing out clears Triply downloads in this browser. Membership and booking visibility are checked on reconnect. Disconnected devices cannot detect revocation immediately. Printed or exported copies must be removed separately.
+
 ## Plan together
 
 1. Open the trip and select the link under **Trip members**. As owner, choose Viewer or Editor, then **Create link**. Copy the full link before leaving. Send it privately using your own messaging app. Anyone with the link can redeem it once within 48 hours. Revoke unused links here. Each trip can have ten active invitations.
