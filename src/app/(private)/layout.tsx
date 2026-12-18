@@ -11,15 +11,15 @@ export default async function PrivateLayout({
 }) {
   const { name, user } = await requireAccount();
   return (
-    <div className="min-h-dvh md:grid md:grid-cols-[240px_1fr]">
-      <aside className="flex flex-col p-5 md:sticky md:top-0 md:h-dvh md:border-r md:p-7">
+    <div className="min-h-dvh md:grid md:grid-cols-[200px_minmax(0,1fr)] lg:grid-cols-[240px_minmax(0,1fr)]">
+      <aside className="flex flex-col p-4 md:sticky md:top-0 md:h-dvh md:border-r md:p-7">
         <Brand />
         <Navigation />
         <span className="mt-auto hidden break-all font-semibold md:block">
           {name || user.email}
         </span>
       </aside>
-      <main className="mx-auto w-full min-w-0 max-w-6xl px-5 pb-32 pt-6 md:px-10 md:pt-24">
+      <main className="mx-auto w-full min-w-0 max-w-6xl px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-2 md:px-6 md:pt-24 lg:px-10">
         <Alerts />
         <StayAlerts />
         {children}

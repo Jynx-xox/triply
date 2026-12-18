@@ -1,7 +1,7 @@
 "use client";
 
 import { GripVertical } from "lucide-react";
-import { useRef, type PointerEvent } from "react";
+import { useEffect, useRef, type PointerEvent } from "react";
 import type { Activity } from "./model";
 
 export type Move = (item: Activity, day: string, slot: number) => void;
@@ -40,6 +40,12 @@ export function MoveHandle({
   const marker = useRef<HTMLElement | null>(null);
   const ghost = useRef<HTMLSpanElement>(null);
   const frame = useRef(0);
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(frame.current);
+    },
+    [],
+  );
   function clear() {
     if (marker.current) delete marker.current.dataset.drop;
     marker.current = null;
@@ -47,7 +53,7 @@ export function MoveHandle({
   }
   function track(x: number, y: number) {
     clear();
-    if (!ghost.current) return;
+    if (!ghost.current || !start.current) return;
     ghost.current.hidden = false;
     ghost.current.style.left =
       Math.max(6, Math.min(x + 12, window.innerWidth - 190)) + "px";
@@ -88,7 +94,7 @@ export function MoveHandle({
         disabled={disabled}
         aria-label={"Move " + item.title}
         title="Drag or choose position"
-        className="grid size-11 shrink-0 touch-none place-items-center rounded-xl text-muted-foreground hover:bg-muted active:cursor-grabbing"
+        className="grid size-12 shrink-0 touch-none select-none bg-muted sm:bg-transparent place-items-center rounded-xl text-muted-foreground hover:bg-muted active:cursor-grabbing"
         onPointerDown={(e) => {
           if (e.button !== 0 || !e.isPrimary) return;
           dragging.current = false;
@@ -102,6 +108,7 @@ export function MoveHandle({
             dragging.current = true;
           if (dragging.current) track(e.clientX, e.clientY);
         }}
+        onContextMenu={(e) => e.preventDefault()}
         onPointerUp={finish}
         onLostPointerCapture={finish}
         onPointerCancel={finish}
@@ -109,7 +116,7 @@ export function MoveHandle({
           if (!dragging.current || e.detail === 0) open();
         }}
       >
-        <GripVertical size={19} />
+        <GripVertical size={21} />
       </button>
       <span
         ref={ghost}

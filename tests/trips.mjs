@@ -1,3 +1,4 @@
+import { auditMobile, saveAndCheckRemoval } from "./mobile.mjs";
 import { issue, changeMember } from "./collaboration.mjs";
 import assert from "node:assert/strict";
 import process from "node:process";
@@ -108,6 +109,12 @@ export async function exerciseTrips(page, owner, origin, other) {
   await page.getByText("Trip unavailable").waitFor();
   const base = origin + "/trips/" + privateTrip.id;
   assert.equal((await page.request.get(base + "/updates")).status(), 403);
+  const snapshot = async () =>
+    page.request.post(base + "/snapshot", {
+      headers: { Origin: origin },
+      form: { action: "read", itinerary: "1" },
+    });
+  assert.equal((await snapshot()).status(), 403);
   const { secret } = await issue(other, privateTrip.id);
   await page.goto(origin + "/join#" + secret);
   await button("Join trip");
@@ -175,11 +182,15 @@ export async function exerciseTrips(page, owner, origin, other) {
   await page
     .getByRole("button", { name: "Live updates", exact: true })
     .waitFor({ timeout: 15000 });
+  const verifyRemoval = await saveAndCheckRemoval(page, origin, privateTrip.id);
   await changeMember(other, privateTrip.id, actor);
   await page.waitForURL(origin + "/trips", { timeout: 12000 });
+  await verifyRemoval();
   assert.equal(await request("duplicate"), 403);
+  assert.equal((await snapshot()).status(), 403);
   await other.from("trips").delete().eq("id", privateTrip.id);
   await page.goto(origin + path);
+  await auditMobile(page, origin, path);
   await screenshot("trip-mobile");
   await exerciseFlights(page, owner, origin, path, other);
   await exerciseBookings(page, owner, origin, path, other, bytes, fits);

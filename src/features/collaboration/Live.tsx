@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { forget } from "@/features/offline/storage";
 import { Radio } from "lucide-react";
 
 export function Live({ trip, stamp }: { trip: string; stamp: string }) {
@@ -56,7 +57,9 @@ export function Live({ trip, stamp }: { trip: string; stamp: string }) {
       stream.onmessage = ({ data }) => {
         if (data === "revoked") {
           stream.close();
-          location.replace("/trips");
+          void forget(trip)
+            .catch(() => {})
+            .finally(() => location.replace("/trips"));
           return;
         }
         if (data === "renew") return;
@@ -89,7 +92,7 @@ export function Live({ trip, stamp }: { trip: string; stamp: string }) {
     };
   }, [router, trip, paused]);
   return (
-    <div className="mb-3 flex flex-wrap items-center justify-end gap-x-4 text-xs text-muted-foreground">
+    <div className="flex flex-wrap items-center justify-end gap-x-4 text-xs text-muted-foreground">
       {update && (
         <button
           type="button"

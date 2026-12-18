@@ -55,7 +55,13 @@ export function conflicts(rows: Activity[]) {
   return ids;
 }
 
-export function timeText(item: Activity, zone: string) {
+export function timeText(
+  item: Pick<
+    Activity,
+    "day" | "start_time" | "end_time" | "ends_at" | "duration_minutes"
+  >,
+  zone: string,
+) {
   const start = item.start_time?.slice(0, 5);
   if (!start)
     return item.duration_minutes ? item.duration_minutes + " min" : "Any time";

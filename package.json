@@ -6,6 +6,8 @@
     "node": "24.x"
   },
   "scripts": {
+    "predev": "tsc -p tsconfig.offline.json",
+    "prebuild": "tsc -p tsconfig.offline.json",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",

@@ -46,11 +46,11 @@ export default async function AuthScreen({
   const login = screen === "login";
   const configured = Boolean(configuration());
   return (
-    <main className="grid min-h-dvh md:grid-cols-2 md:p-4">
+    <main className="grid min-h-dvh grid-cols-1 md:grid-cols-2 md:p-4">
       <div className="p-5 md:hidden">
         <Brand />
       </div>
-      <div className="landscape relative mx-5 h-36 overflow-hidden rounded-3xl md:mx-0 md:h-auto">
+      <div className="landscape relative mx-5 h-24 sm:h-36 overflow-hidden rounded-3xl md:mx-0 md:h-auto">
         <div className="hidden p-10 text-[#093846] md:block">
           <Brand />
         </div>
@@ -60,8 +60,8 @@ export default async function AuthScreen({
           starts here.
         </p>
       </div>
-      <section className="mx-auto flex w-full max-w-[480px] flex-col justify-center px-6 py-9 md:px-10 md:py-22">
-        <h1 className="text-4xl font-extrabold tracking-[-.045em] lg:text-[42px]">
+      <section className="mx-auto flex min-w-0 w-full max-w-[480px] flex-col justify-center px-6 py-9 md:px-10 md:py-22">
+        <h1 className="text-3xl sm:text-4xl font-extrabold tracking-[-.045em] lg:text-[42px]">
           {page[1]}
         </h1>
         <p className="mb-7 mt-3 text-muted-foreground">{page[2]}</p>

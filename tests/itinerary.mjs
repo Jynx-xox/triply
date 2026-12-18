@@ -1,3 +1,4 @@
+import { saveAndCheckRemoval, touchMove } from "./mobile.mjs";
 import { invite, changeMember } from "./collaboration.mjs";
 import assert from "node:assert/strict";
 import process from "node:process";
@@ -210,7 +211,8 @@ export async function exerciseItinerary(page, db, origin, login) {
   }
   await save(() => drag("Brunch", row("Museum")));
   assert.equal(await day(first).locator("h3").first().textContent(), "Brunch");
-  await save(() => drag("Museum", day(second)));
+  await page.setViewportSize({ width: 390, height: 850 });
+  await save(() => touchMove(page, btn("Move Museum"), day(second)));
   await day(second).getByRole("heading", { name: "Museum" }).waitFor();
   await btn("Calendar").click();
   await page.locator('button[data-drop-day="' + second + '"]').click();
@@ -231,8 +233,10 @@ export async function exerciseItinerary(page, db, origin, login) {
       await page.getByRole("link", { name: "Museum ↗" }).getAttribute("href")
     ).includes("40.78"),
   );
+  const cleared = await saveAndCheckRemoval(page, origin, id);
   await page.getByText("Sign out").click();
   await page.waitForURL("**/login?notice=signedout");
+  await cleared();
   await login();
   await page.goto(url);
   await day(second).getByRole("heading", { name: "Museum" }).waitFor();

@@ -90,3 +90,11 @@ Each account can only read and edit its own profile row. The roster function exp
 The first destination uses the original column. The ordered stops array holds additional destinations. Dates are date-only values. Use the trip time zone to determine today's date and integer minor units for budgets. Updates and deletions match the displayed revision. The database increments it on every update. Copies use a caller-scoped insert-select and the original owner trigger assigns the new trip to the caller.
 
 Covers are small JPEG thumbnails persisted alongside the trip under the same RLS. This keeps copies and deletion atomic. Sharp strips metadata and bounds each thumbnail to 66 KB before Base64 encoding. List and dashboard queries omit the bytes. The private cover endpoint returns only images the requesting user can read. Monitor database space and egress on the free tier.
+
+## Mobile and offline verification
+
+Run `npm run build` before `npm run test:local`. Use the npm scripts in development and hosting so the existing TypeScript compiler builds the standalone reader from `src/features/offline/*.ts` into ignored `public/offline/`. Use the production build for install and offline tests. No new Supabase migration, provider or environment variable is needed.
+
+Keep the shell independent of Next.js session cookies. The worker only stores the specific public files in `public/sw.js`. Bump its cache version when changing a shell asset. Never include a server-rendered page, RSC payload, API response, external tile, cover or document. The download endpoint verifies origin, user and membership with a request-scoped client and queries only summary fields under RLS. The reader uses IndexedDB and renders text using DOM text nodes. Refresh, print and export always request authorized data.
+
+The Chromium suite audits public and authenticated pages at 320, 390 and 768 CSS pixels. It exercises touch drag, keyboard and mouse moves, service worker control, offline navigation, content selection, print and JSON output, refresh, deletion and cross-tab logout. On a physical device, install via the platform menu, download a plan, quit and launch in airplane mode, then reconnect and recheck the plan. Verify the system print preview and safe areas in both orientations.

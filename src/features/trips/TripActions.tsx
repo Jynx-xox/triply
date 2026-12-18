@@ -32,7 +32,13 @@ export function TripActions({
   }
   return (
     <>
-      <div className="flex flex-wrap gap-2">
+      <div
+        className={
+          role === "owner"
+            ? "grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"
+            : "flex"
+        }
+      >
         {role === "owner" && (
           <Link href={"/trips/" + id + "/edit"} className="trip-button primary">
             <Pencil size={16} />
