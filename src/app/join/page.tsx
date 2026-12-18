@@ -5,7 +5,11 @@ import { Join } from "@/features/collaboration/Join";
 export default async function JoinPage() {
   const identity = await session();
   return (
-    <main className="mx-auto max-w-lg space-y-8 px-5 py-12">
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="mx-auto max-w-lg space-y-8 px-5 py-12"
+    >
       <Brand />
       <Join
         signedIn={!!identity}

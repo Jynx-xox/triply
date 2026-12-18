@@ -1,31 +1,18 @@
-import { configuration } from "@/server/supabase/client";
-import { session } from "@/server/session";
-import { tripAccess, validId } from "@/server/trips";
+import { tripMutation, fail } from "@/server/tripMutation";
+import { validId } from "@/server/trips";
 import { categories, webLink } from "@/features/itinerary/model";
 import { minorUnits } from "@/features/trips/model";
-
-function fail(error: string, status = 400) {
-  return Response.json({ error }, { status });
-}
 
 export async function POST(
   request: Request,
   context: RouteContext<"/trips/[tripId]/activities">,
 ) {
-  if (request.headers.get("origin") !== configuration()?.origin)
-    return fail("Invalid origin.", 403);
   const { tripId } = await context.params;
-  const account = await session();
-  if (!account) return fail("Please sign in again.", 401);
-  const access = await tripAccess(tripId);
-  if (!access || access.role === "viewer")
+  const account = await tripMutation(request, tripId, 100000);
+  if (account instanceof Response) return account;
+  if (account.role === "viewer")
     return fail("You can’t change this itinerary.", 403);
-  const { trip } = access;
-  if (Number(request.headers.get("content-length")) > 100000)
-    return fail("Shorten your entry.", 413);
-  const form = await request.formData().catch(() => null);
-  if (!form) return fail("Invalid activity data.");
-  const field = (key: string) => String(form.get(key) ?? "").trim();
+  const { trip, field } = account;
   const operation = field("operation");
   const item = operation === "create" ? tripId : field("id");
   if (

@@ -45,7 +45,8 @@ export async function POST(request: Request) {
     return fail("Invalid request origin.", 403);
   const account = await session();
   if (!account) return fail("Sign in again to continue.", 401);
-  if (Number(request.headers.get("content-length")) > 3_100_000)
+  const length = Number(request.headers.get("content-length"));
+  if (!Number.isSafeInteger(length) || length < 1 || length > 3_100_000)
     return fail("Choose an image under 3 MB.", 413);
   const form = await request.formData().catch(() => null);
   if (!form) return fail("Invalid form.");

@@ -7,12 +7,11 @@ import { requireAccount } from "@/server/session";
 import { Members } from "@/features/collaboration/Members";
 import { History } from "@/features/collaboration/History";
 
-export default async function TripSection({
+export default async function TripMembers({
   params,
-}: PageProps<"/trips/[tripId]/[section]">) {
-  const { tripId, section } = await params;
+}: PageProps<"/trips/[tripId]/members">) {
+  const { tripId } = await params;
   const { trip, role } = await requireTrip(tripId);
-  if (section !== "members") notFound();
   const { client } = await requireAccount();
   const [members, links] = await Promise.all([
     client.rpc("member_list", { target: tripId }),

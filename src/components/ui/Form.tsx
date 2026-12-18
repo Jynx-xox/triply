@@ -116,11 +116,13 @@ export function Form({
     >
       {children}
       <button
+        aria-label={label}
+        aria-busy={pending}
         disabled={pending || disabled}
         className="flex min-h-13 w-full items-center justify-center gap-3 rounded-xl bg-primary px-4 font-bold text-primary-foreground transition hover:brightness-110 disabled:opacity-65"
       >
         {pending ? (
-          <LoaderCircle className="animate-spin" size={20} />
+          <LoaderCircle className="motion-safe:animate-spin" size={20} />
         ) : (
           <>
             {label}

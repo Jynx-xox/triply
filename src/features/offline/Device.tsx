@@ -10,7 +10,9 @@ function canPrompt(e: Event): e is Event & InstallPrompt {
 let prompt: InstallPrompt | undefined;
 
 export function Device() {
-  const path = usePathname();
+  // Moving between sections of the same trip needn't recheck every download.
+  // Check on trip changes, account transitions, restore and reconnect.
+  const path = usePathname().split("/").slice(0, 3).join("/");
   const [offline, setOffline] = useState(false);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -34,7 +36,10 @@ export function Device() {
         await forget();
         return;
       }
-      for (const copy of await readPlans()) await verify(copy);
+      for (const copy of await readPlans()) {
+        // A transient failure on one trip mustn't skip revocation checks on others.
+        await verify(copy).catch(() => false);
+      }
     }
     function sync() {
       void check().catch(() => {});

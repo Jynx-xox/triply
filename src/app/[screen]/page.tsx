@@ -46,7 +46,11 @@ export default async function AuthScreen({
   const login = screen === "login";
   const configured = Boolean(configuration());
   return (
-    <main className="grid min-h-dvh grid-cols-1 md:grid-cols-2 md:p-4">
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="grid min-h-dvh grid-cols-1 md:grid-cols-2 md:p-4"
+    >
       <div className="p-5 md:hidden">
         <Brand />
       </div>

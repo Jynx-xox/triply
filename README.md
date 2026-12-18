@@ -1,6 +1,79 @@
 # Triply
 
-Triply is a personal travel planner with email authentication, private profiles and shared trip dashboards. New accounts start empty.
+Triply helps individuals, families and friends plan a trip together. Organize days, monitor fares and stays, keep bookings private, split expenses and take a read-only plan offline. New accounts start empty.
+
+[Run locally](#run-locally-without-a-hosted-account) · [Deploy](#deploy-to-vercel-hobby) · [Limits](#free-tier-limits) · [Audit](AUDIT.md) · [Development](DEVELOPMENT.md)
+
+## Features
+
+| Area | What you can do |
+| --- | --- |
+| Trips and accounts | Confirm email, recover a password, manage a profile, plan in local time, duplicate and archive trips. |
+| Itinerary | Reorder activities by touch, mouse or keyboard, compare timeline and calendar views, find overlaps and place map pins. |
+| Prices | Save flight and accommodation searches. With free tracking enabled, compare observations and get personal in-app drop alerts. |
+| Bookings and costs | Link reservations to activities, store private documents and receipts, split multiple currencies and record settlements. |
+| Sharing | Invite editors or viewers, revoke access, review history and optionally receive live updates. |
+| Travel day | Install the PWA, download selected summaries, print and export JSON. |
+
+## Architecture and technology stack
+
+Next.js App Router and strict TypeScript run on Node.js 24. React Server Components load authorized data. Interactive components use Tailwind CSS, local shadcn/ui conventions, Lucide, Recharts and Leaflet. Sharp processes images. PostgreSQL enforces membership and revision checks alongside Next.js handlers. Supabase clients, keys and pricing requests stay on the server.
+
+```mermaid
+flowchart TD
+    Browser["Browser / installed PWA"] -->|HTTPS and HttpOnly cookies| Web["Next.js · Vercel Hobby"]
+    Browser -->|Explicit download| Local["IndexedDB · read-only summaries"]
+    Browser -->|Service worker| Shell["Public offline reader and icons"]
+    Browser -->|Map opened| Tiles["OpenStreetMap tiles"]
+    Web --> Auth["Supabase Auth"]
+    Web -->|User-scoped queries and RPCs| DB["PostgreSQL · RLS"]
+    Web -->|Authorized streams| Store["Private Supabase Storage"]
+    DB -->|Per-member signals| Live["Supabase Realtime"]
+    Live --> Web
+    Web -->|Event stream| Browser
+    Cron["Supabase Cron + Vault"] -->|Authenticated POST| Worker["Next.js travel worker"]
+    Web -->|Manual refresh| Worker
+    Worker -->|Lease and atomic reservation| DB
+    Worker -->|Verify Free, then search if reserved| Provider["SerpApi · Flights and Hotels"]
+```
+
+### Database relationships
+
+The diagram shows the main foreign keys. The job ledger, lease, cooldowns and cache live in the private schema and span all trips. See [ordered migrations](supabase/migrations) for constraints, grants and policies.
+
+```mermaid
+erDiagram
+    auth_users ||--|| profiles : initializes
+    profiles ||--o{ trips : owns
+    profiles ||--o{ trip_members : joins
+    trips ||--|{ trip_members : includes
+    trips ||--o{ trip_invitations : authorizes
+    trips ||--o{ trip_history : records
+    trips ||--o{ trip_sync : signals
+    profiles ||--o{ trip_sync : receives
+    trips ||--o{ activities : schedules
+    trips ||--o{ reservations : contains
+    profiles ||--o{ reservations : creates
+    activities |o--o{ reservations : links
+    reservations ||--o{ reservation_files : attaches
+    trips ||--o{ travelers : lists
+    trips ||--o{ expenses : records
+    travelers ||--o{ expenses : pays
+    expenses ||--o| receipts : attaches
+    trips ||--o{ flight_trackers : tracks
+    flight_trackers ||--o{ flight_prices : observes
+    flight_trackers ||--o{ flight_follows : alerts
+    profiles ||--o{ flight_follows : follows
+    trips ||--o{ stay_searches : searches
+    stay_searches ||--o{ stay_watches : monitors
+    stay_watches ||--o{ stay_prices : observes
+    stay_watches ||--o{ stay_follows : alerts
+    profiles ||--o{ stay_follows : follows
+```
+
+### Capture portfolio screenshots
+
+Use the [local test stack](DEVELOPMENT.md#local-verification) with disposable accounts. After `npm run check` and installing Chromium, run `TEST_SCREENSHOT=1 npm run test:local` in a POSIX shell. In PowerShell set `$env:TEST_SCREENSHOT='1'` before running `npm run test:local`. Inspect `.next/login.png` and `.next/audit-*.png` locally. For a clean mobile frame, capture the visible viewport at 390 × 800 to keep the fixed navigation at the bottom. Review names, email addresses, codes, links and booking details before publishing. Generated images are ignored by Git.
 
 ## Plan a trip
 
@@ -94,6 +167,8 @@ Use Node.js 24, npm 11 and a running Docker engine. The Supabase CLI runs Postgr
 5. Register with a unique test email. Read the confirmation code in [local Mailpit](http://127.0.0.1:54324). Enter the same email and code in Triply. Reset emails use this inbox too. No real mail is sent by this local stack.
 6. Stop Next.js with Ctrl+C and run `npx --yes supabase@3.7.0 stop` when finished. Local data persists between runs.
 
+### Environment variables
+
 | Variable | Local value | Hosted value |
 | --- | --- | --- |
 | `APP_ORIGIN` | `http://localhost:3000` | Exact HTTPS app origin without a trailing slash |
@@ -134,6 +209,35 @@ The migrations install an **inactive** Supabase Cron job. Leave it off and both 
 Each tick processes at most one due search. Equivalent trackers share a result for one hour. Manual refresh is limited to once per user per five minutes and repeat attempts on the same query wait at least 15 minutes. Automatic intervals start at four hours and grow with demand and limited capacity. Archived and ended trips and past UTC departure dates are skipped.
 
 Triply verifies the free plan and balance through the [non-billable Account API](https://serpapi.com/account-api) before reserving each [flight](https://serpapi.com/google-flights-api) or [hotel](https://serpapi.com/google-hotels-api) search. Missing or unverifiable account data stops searches. All travel attempts, including retries and failures, count toward **225 per provider period** and **45 per rolling hour**. At least 25 monthly and five hourly searches are held back from the provider balance. A second 225-attempt limit over 32 rolling days can delay replenishment after renewal. Keep other environments disconnected.
+
+## Deploy to Vercel Hobby
+
+1. Use a personal, non-commercial [Hobby team](https://vercel.com/docs/plans/hobby). Check team usage before building. For an existing connected project, open it and verify **Settings → Git** points at the correct repository and the Production branch is `main`. For a new installation, use **Add New → Project**, import your GitHub repository and select the repository root and Next.js preset. Decline trials and paid integrations.
+2. Select Node.js **24.x**, install with `npm ci`, build with `npm run build` and leave the output directory on the framework default. The npm prebuild compiles the offline reader. A first deployment without variables can establish the stable HTTPS domain. Sign-in will be disabled.
+3. Complete [Supabase setup](#optional-hosted-supabase-free-setup) using that stable domain. Under **Settings → Environment Variables** select **Production** only. Set `APP_ORIGIN` to the exact origin (for this repository, `https://triply-beta-jet.vercel.app`), `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. Use the project's own origin for forks. Keep secrets off preview branches. See [.env.example](.env.example).
+4. Leave `TRIPLY_REALTIME`, `TRAVEL_JOB_SECRET` and `SERPAPI_API_KEY` unset until their separate capacity checks pass. See [live updates](#enable-live-updates) and [scheduled searches](#enable-flight-checks-on-a-personal-deployment). A preview build cannot run travel checks when Vercel identifies it as a preview.
+5. Choose **Deployments → latest production deployment → Redeploy** after variable changes. Subsequent merges to `main` deploy via Git. Wait for Ready and verify the production commit. Open the stable domain in a private window. Confirm that `/trips` leads to sign-in, the setup warning is gone, and `/manifest.webmanifest`, `/sw.js` and `/offline.html` load. Test an allowed email, sign out and confirm the trip and downloads are inaccessible. Use a second authorized test account to verify sharing and revocation before inviting travelers.
+6. If a release fails, pause Cron and disable optional integrations. Restore a compatible known-good deployment in Vercel. Preserve the database and quota ledger. Use forward migrations for database corrections.
+
+## Free-tier limits
+
+Review the linked limits and account dashboards before enabling services. Budget across projects and deployments. Stop the affected feature when capacity is uncertain. The application has no checkout, upgrade or paid fallback path. Provider billing settings require separate verification.
+
+| Provider | Limits relevant to this app | Operating rule |
+| --- | --- | --- |
+| [Vercel Hobby](https://vercel.com/docs/plans/hobby) | 100 GB fast transfer, 10 GB origin transfer, 1 million CDN requests, 1 million function invocations, 4 active CPU hours and 360 GB-hours memory per month. [100 deployments per day](https://vercel.com/docs/limits). [Functions](https://vercel.com/docs/functions/limitations) default to 4.5 MB requests and limit non-streamed responses to 4.5 MB. | [Personal, non-commercial use](https://vercel.com/legal/terms). Count previews and builds. Live streams reconnect about every 50 seconds and consume function capacity. Disable streaming first if capacity runs low. |
+| [Supabase Free](https://supabase.com/pricing) | Two active free projects, 500 MB database per project, shared CPU, 500 MB RAM, 1 GB file storage, 5 GB egress and 5 GB cached egress, 50,000 monthly active users. Free projects can pause after one inactive week. | Monitor database growth, Storage and egress. The document and receipt caps together permit 300 MB. Covers consume database space. Keep independent backups and allow for downtime. Never schedule keep-alives. |
+| [Auth email](https://supabase.com/docs/guides/auth/auth-smtp) | Default mail is restricted to project team addresses and currently two messages per hour. | Public signup and recovery need separately verified free delivery. Invitations use manually shared links. |
+| [Realtime](https://supabase.com/docs/guides/realtime/quotas) | [2 million messages](https://supabase.com/docs/guides/platform/billing-on-supabase) per month, 200 concurrent connections, 100 messages and 100 channel joins per second. | Only enable with headroom. Each active trip tab can consume a connection. Manual reload works when disabled. |
+| [SerpApi Free](https://serpapi.com/pricing) | 250 searches per month, 50 per hour. Triply caps both engines together at 225 per period and rolling 32 days, 45 per rolling hour, subject to lower verified availability. | One production database and one dedicated Free key. Do not share keys across independent installations. The ledger cannot account for concurrent use elsewhere. |
+| [OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/) | Best effort, no guaranteed capacity. Access can be blocked. | Visible attribution, origin referrer and normal browser caching. No bulk downloads, prefetch, proxy or offline tiles. Use manual coordinates and map links when unavailable. |
+
+## Known issues and release checks
+
+- A Ready deployment can serve the public interface with sign-in disabled. Hosted database migrations, email delivery and optional services need separate verification. See the [audit and release checklist](AUDIT.md).
+- Quotes cover the first results page and can change. Hotel totals apply to one room. Recovery from account or rate-limit failures waits at least an hour. Failed searches consume reservations. There is no immediate retry loop.
+- Offline access depends on browser storage, installation support and the device clock. A disconnected device can retain revoked summaries until expiry or reconnection. A JSON export or printout remains outside Triply's control.
+- Test installation, safe areas, print and offline relaunch on the actual travel devices. Chromium emulation does not validate all mobile browsers.
 
 ## Commands
 

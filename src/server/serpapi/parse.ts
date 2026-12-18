@@ -11,9 +11,11 @@ export function allowance(raw: unknown) {
     !object(raw) ||
     raw.account_status !== "Active" ||
     raw.plan_monthly_price !== 0 ||
-    ![raw.plan_name, raw.plan_id].some(
-      (x) => typeof x === "string" && /^free([ _-]plan)?$/i.test(x),
-    ) ||
+    (raw.extra_credits !== undefined && raw.extra_credits !== 0) ||
+    (raw.plan_name === undefined && raw.plan_id === undefined) ||
+    ![raw.plan_name, raw.plan_id]
+      .filter((x) => x !== undefined)
+      .every((x) => typeof x === "string" && /^free([ _-]plan)?$/i.test(x)) ||
     !integer(raw.searches_per_month) ||
     raw.searches_per_month > 250 ||
     !integer(raw.plan_searches_left) ||
@@ -21,7 +23,10 @@ export function allowance(raw: unknown) {
     !integer(raw.this_hour_searches) ||
     !integer(raw.account_rate_limit_per_hour) ||
     typeof raw.plan_renewal_date !== "string" ||
-    !/^\d{4}-\d\d-\d\d$/.test(raw.plan_renewal_date)
+    !/^\d{4}-\d\d-\d\d$/.test(raw.plan_renewal_date) ||
+    !Number.isFinite(Date.parse(raw.plan_renewal_date)) ||
+    new Date(raw.plan_renewal_date).toISOString().slice(0, 10) !==
+      raw.plan_renewal_date
   )
     return null;
   return {
