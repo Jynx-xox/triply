@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import "tw-animate-css";
 
 @theme inline {
   --color-background: var(--background);
@@ -157,6 +156,14 @@ body {
 }
 .theme-switch {
   margin-top: env(safe-area-inset-top);
+  margin-right: env(safe-area-inset-right);
+}
+@media (max-width: 767px) {
+  nav[aria-label="Main"] {
+    padding-inline: max(0.25rem, env(safe-area-inset-left))
+      max(0.25rem, env(safe-area-inset-right));
+    overflow-wrap: anywhere;
+  }
 }
 main,
 dialog {

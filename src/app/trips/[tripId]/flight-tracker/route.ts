@@ -1,35 +1,23 @@
-import { session } from "@/server/session";
-import { configuration } from "@/server/supabase/client";
-import { tripAccess, validId } from "@/server/trips";
+import { tripMutation, fail } from "@/server/tripMutation";
+import { validId } from "@/server/trips";
 import { normalize, states } from "@/features/flights/model";
 import { minorUnits } from "@/features/trips/model";
 import { runTravel } from "@/server/serpapi/worker";
 
 export const maxDuration = 45;
-function fail(error: string, status = 400) {
-  return Response.json({ error }, { status });
-}
-
 export async function POST(
   request: Request,
   context: RouteContext<"/trips/[tripId]/flight-tracker">,
 ) {
-  if (request.headers.get("origin") !== configuration()?.origin)
-    return fail("Invalid origin.", 403);
-  const account = await session();
-  if (!account) return fail("Please sign in again.", 401);
   const { tripId } = await context.params;
-  const access = await tripAccess(tripId);
-  if (!access) return fail("Trip unavailable.", 403);
-  const form = await request.formData().catch(() => null);
-  if (!form) return fail("Invalid form.");
-  const field = (name: string) => String(form.get(name) ?? "").trim();
-  const action = field("action"),
-    watch = action === "create" ? tripId : field("watch");
+  const access = await tripMutation(request, tripId);
+  if (access instanceof Response) return access;
+  const { form, field, client, action } = access;
+  const watch = action === "create" ? tripId : field("watch");
   if (!validId(watch)) return fail("Invalid tracker.");
   if (access.role === "viewer" && !["follow", "read", "mute"].includes(action))
     return fail("Only owners and editors can manage trackers.", 403);
-  const { client } = account;
+
   const expected = Number(field("revision"));
   if (action === "refresh") {
     const { data } = await client

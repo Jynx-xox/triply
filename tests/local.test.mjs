@@ -295,6 +295,27 @@ test("browser authentication, trip and itinerary lifecycle", async (t) => {
   }
   t.after(() => assert.deepEqual(layoutIssues, []));
   await auditMobile(page, origin);
+  const login = await page.request.get(origin + "/login");
+  assert.equal(login.headers()["x-content-type-options"], "nosniff");
+  assert.match(
+    login.headers()["content-security-policy"],
+    /frame-ancestors 'none'/,
+  );
+  assert.match(
+    (await page.request.get(origin + "/offline.html")).headers()[
+      "content-security-policy"
+    ],
+    /default-src 'self'/,
+  );
+  assert.equal(
+    (
+      await page.request.post(origin + "/auth/login", {
+        headers: { Origin: origin },
+        form: { email: "x".repeat(17000) },
+      })
+    ).status(),
+    413,
+  );
   await page.goto(origin + "/settings");
   await page.waitForURL(origin + "/login", { timeout: 5000 });
   const denied = await page.request.post(origin + "/auth/settings", {

@@ -10,6 +10,8 @@ import { allowance, parseFare } from "./parse";
 import { stayCriteria, parseHotels } from "./hotels";
 
 function secrets() {
+  if (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== "production")
+    return null;
   const key = process.env.SERPAPI_API_KEY?.trim();
   const proof = process.env.TRAVEL_JOB_SECRET;
   return key && proof && proof.length >= 32 ? { key, proof } : null;

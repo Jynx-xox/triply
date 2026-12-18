@@ -19,22 +19,27 @@ export async function trackers(id: string) {
     .eq("trip_id", id)
     .order("created_at");
   if (error) throw new Error("Trackers unavailable");
-  return Promise.all(
-    data.map(async (watch) => {
-      const prices: Tables<"flight_prices">[] = [];
-      for (;;) {
-        const page = await client
-          .from("flight_prices")
-          .select("*")
-          .eq("tracker_id", watch.id)
-          .eq("baseline", watch.baseline)
-          .order("observed_at")
-          .range(prices.length, prices.length + 199);
-        if (page.error) throw new Error("Price history unavailable");
-        prices.push(...page.data);
-        if (page.data.length < 200) break;
-      }
-      return { watch, prices };
-    }),
-  );
+  const results = data.map((watch) => ({
+    watch,
+    prices: new Array<Tables<"flight_prices">>(),
+  }));
+  if (!results.length) return results;
+  // Fetch one ordered stream per trip, independent of how many trackers it has.
+  const byId = new Map(results.map((item) => [item.watch.id, item]));
+  for (let offset = 0; ; offset += 200) {
+    const page = await client
+      .from("flight_prices")
+      .select("*,flight_trackers!inner(trip_id)")
+      .eq("flight_trackers.trip_id", id)
+      .order("observed_at")
+      .order("tracker_id")
+      .range(offset, offset + 199);
+    if (page.error) throw new Error("Price history unavailable");
+    for (const price of page.data) {
+      const item = byId.get(price.tracker_id);
+      if (item && item.watch.baseline === price.baseline)
+        item.prices.push(price);
+    }
+    if (page.data.length < 200) return results;
+  }
 }

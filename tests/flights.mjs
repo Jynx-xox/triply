@@ -1,6 +1,7 @@
 import { invite, changeMember } from "./collaboration.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import "./quota-race.mjs";
 import { URL } from "node:url";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -27,6 +28,9 @@ export function localSQL(input) {
 
 test("scheduled worker, cache, alert and shared quota transactions", () => {
   localSQL(readFileSync(new URL("./flight-worker.sql", import.meta.url)));
+});
+test("local database grants, RLS, storage and Realtime publication", () => {
+  localSQL(readFileSync(new URL("./security.sql", import.meta.url)));
 });
 
 const criteria = {
@@ -74,6 +78,10 @@ test("unknown, paid and incomplete account data fail closed", () => {
   assert.equal(allowance(a).hour_left, 48);
   for (const override of [
     { plan_monthly_price: 1 },
+    { extra_credits: 1 },
+    { plan_name: "Paid" },
+    { plan_name: "Free Plan", plan_id: "pro" },
+    { plan_renewal_date: "2099-02-31" },
     { plan_id: "other" },
     { plan_searches_left: null },
     { this_hour_searches: undefined },
@@ -111,6 +119,25 @@ test("valid offers from both result groups compete, missing or mismatched fares 
 
 export async function exerciseFlights(page, owner, origin, path, other) {
   const url = origin + path + "/flights";
+  const job = origin + "/api/jobs/flights";
+  assert.equal((await page.request.get(job)).status(), 405);
+  assert.equal(
+    (
+      await page.request.post(job, {
+        headers: { Authorization: "Bearer invalid" },
+      })
+    ).status(),
+    401,
+  );
+  assert.equal(
+    (
+      await page.request.post(origin + path + "/flight-tracker", {
+        headers: { Origin: origin },
+        form: { action: "x".repeat(33000) },
+      })
+    ).status(),
+    413,
+  );
   assert.equal(
     (await page.request.post(origin + "/api/jobs/flights")).status(),
     401,

@@ -38,8 +38,27 @@ export async function auditMobile(page, origin, path) {
         await audit.getByText("Online", { exact: true }).waitFor();
       await audit.locator("main h1:visible").first().waitFor();
       await audit.evaluate(() => globalThis.document.fonts.ready);
-      for (const width of [320, 390, 768]) {
-        await audit.setViewportSize({ width, height: 800 });
+      if (route === "/login" || route === "/trips") {
+        await audit.keyboard.press("Tab");
+        assert.equal(
+          await audit.evaluate(() =>
+            globalThis.document.activeElement.getAttribute("href"),
+          ),
+          "#main-content",
+        );
+        await audit.keyboard.press("Enter");
+        await audit.locator("main:focus").waitFor();
+        await audit.keyboard.press("Tab");
+        assert.ok(await audit.locator("main :focus").count());
+      }
+      for (const [width, height] of [
+        [320, 800],
+        [390, 800],
+        [667, 375],
+        [768, 800],
+        [1024, 360],
+      ]) {
+        await audit.setViewportSize({ width, height });
         const issues = await audit.evaluate(() => {
           const doc = globalThis.document;
           const targets = Array.from(
@@ -47,6 +66,7 @@ export async function auditMobile(page, origin, path) {
           )
             .filter(
               (e) =>
+                !e.classList.contains("sr-only") &&
                 e.getBoundingClientRect().height > 0 &&
                 e.getBoundingClientRect().height < 43 &&
                 !e.closest("[hidden]"),

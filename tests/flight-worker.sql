@@ -75,8 +75,19 @@ begin
   delete from private.flight_cache;
   update public.flight_trackers set next_check=now() where id=f1;
   token:=(public.claim_flight(proof)->>'token')::uuid;
+  assert public.finish_flight(proof,token,'account');
+  assert (select count(*) from private.travel_requests)=1;
+  assert (select reason='account' and blocked_until>=now()+interval '1 hour' from private.travel_control);
+  update public.flight_trackers set next_check=now() where id=f1;
+  assert public.claim_flight(proof)->>'state'='account';
+  update private.travel_control set blocked_until=null;
+  delete from private.flight_cache;
+  update public.flight_trackers set next_check=now() where id=f1;
+  token:=(public.claim_flight(proof)->>'token')::uuid;
   assert public.reserve_travel(proof,token,renewal,249,49);
   assert public.finish_flight(proof,token,'unavailable');
+  assert (select next_check >= now()+interval '4 hours' from public.flight_trackers where id=f1);
+  assert public.claim_flight(proof)->>'state'='idle';
   assert (select count(*) from public.flight_prices where tracker_id=f1)=1;
   delete from private.flight_cache;
   update public.flight_trackers set next_check=now() where id=f1;
@@ -119,6 +130,7 @@ begin
   token:=(public.claim_flight(proof,f1)->>'token')::uuid;
   assert public.reserve_travel(proof,token,renewal,250,50);
   assert public.finish_flight(proof,token,'limited');
+  assert (select reason='limited' and blocked_until >= now()+interval '1 hour' from private.travel_control);
   assert (select count(*) from private.travel_requests where source='manual')=1;
   update public.flight_trackers set paused=true;
   update private.travel_control set blocked_until=null;

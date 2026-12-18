@@ -29,6 +29,12 @@ export async function POST(
   ) {
     return new Response("Invalid request origin or form.", { status: 403 });
   }
+  const length = Number(request.headers.get("content-length"));
+  if (
+    action !== "logout" &&
+    (!Number.isSafeInteger(length) || length < 1 || length > 16384)
+  )
+    return new Response("Invalid form size.", { status: 413 });
   const back = action === "logout" ? "settings" : action;
   const { origin } = config;
   function go(page: string, issue?: keyof typeof messages) {
@@ -51,13 +57,13 @@ export async function POST(
     },
   );
   try {
-    const form = await request.formData();
-    const field = (name: string) => String(form.get(name) ?? "");
     if (action === "logout") {
       jar.delete("triply-invite");
       const { error } = await client.auth.signOut({ scope: "local" });
       return error ? go(back, "unavailable") : go("login", "signedout");
     }
+    const form = await request.formData();
+    const field = (name: string) => String(form.get(name) ?? "");
     if (action === "settings") {
       const {
         data: { user },

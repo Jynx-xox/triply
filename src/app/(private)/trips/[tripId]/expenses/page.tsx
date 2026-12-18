@@ -11,17 +11,19 @@ export default async function Expenses({
   const { tripId } = await params;
   const { trip, role } = await requireTrip(tripId);
   const { client, user } = await requireAccount();
-  const { data: people, error } = await client
-    .from("travelers")
-    .select("id,name,member")
-    .eq("trip_id", tripId)
-    .order("name")
-    .order("id");
+  const [{ data: people, error }, members] = await Promise.all([
+    client
+      .from("travelers")
+      .select("id,name,member")
+      .eq("trip_id", tripId)
+      .order("name")
+      .order("id"),
+    client.from("trip_members").select("user_id").eq("trip_id", tripId),
+  ]);
   if (error) throw Error("Travelers unavailable.");
-  const members = await client
-    .from("trip_members")
-    .select("user_id")
-    .eq("trip_id", tripId);
+  const counts = new Map<string, number>();
+  for (const person of people)
+    counts.set(person.name, (counts.get(person.name) ?? 0) + 1);
   if (members.error) throw Error("Membership unavailable.");
   const active = new Set(members.data.map((m) => m.user_id));
   const rows: Entry[] = [];
@@ -61,9 +63,7 @@ export default async function Expenses({
           included: !p.member || active.has(p.member),
           name:
             p.name +
-            (people.some((o) => o.id !== p.id && o.name === p.name)
-              ? " · " + (i + 1)
-              : "") +
+            ((counts.get(p.name) ?? 0) > 1 ? " · " + (i + 1) : "") +
             (p.member === user.id
               ? " (you)"
               : p.member && !active.has(p.member)
