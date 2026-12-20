@@ -27,7 +27,16 @@ export async function auditMobile(page, origin, path) {
         "/offline.html",
         "/offline.html#" + path.split("/").pop(),
       ]
-    : ["/", "/login", "/register", "/confirm", "/forgot", "/reset", "/join"];
+    : [
+        "/",
+        "/login",
+        "/register",
+        "/confirm",
+        "/check-email",
+        "/forgot",
+        "/reset",
+        "/join",
+      ];
   try {
     for (const route of routes) {
       await audit.setViewportSize({ width: 320, height: 700 });

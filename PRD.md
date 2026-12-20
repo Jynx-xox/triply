@@ -20,7 +20,7 @@ Success means a traveler can answer four questions from a phone. What happens ne
 
 ### 1. Private trips and collaboration
 
-Registration and password recovery use single-use email codes. Users can sign in again after signing out, resume a session on the same browser, edit their display name and select a light or dark theme. Protected pages require a verified identity. A new account starts with an empty trip list.
+Registration and password recovery use single-use email links with same-browser session verification. Users can sign in again after signing out, resume a session on the same browser, edit their display name and select a light or dark theme. Protected pages require a verified identity. A new account starts with an empty trip list.
 
 | Capability | Acceptance criteria |
 | --- | --- |

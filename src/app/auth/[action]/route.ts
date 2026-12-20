@@ -1,17 +1,10 @@
+import { canReset, recoveryCookie } from "@/server/recovery";
 import { NextResponse, type NextRequest } from "next/server";
 import { cookies } from "next/headers";
 import { configuration, createClient } from "@/server/supabase/client";
 import { authIssue, type messages } from "@/features/auth/messages";
 
-const pages = [
-  "register",
-  "login",
-  "confirm",
-  "forgot",
-  "reset",
-  "settings",
-  "logout",
-];
+const pages = ["register", "login", "forgot", "reset", "settings", "logout"];
 
 export async function POST(
   request: NextRequest,
@@ -59,6 +52,7 @@ export async function POST(
   try {
     if (action === "logout") {
       jar.delete("triply-invite");
+      jar.delete(recoveryCookie);
       const { error } = await client.auth.signOut({ scope: "local" });
       return error ? go(back, "unavailable") : go("login", "signedout");
     }
@@ -80,17 +74,31 @@ export async function POST(
       return go(back, error ? "unavailable" : "saved");
     }
 
+    const password = field("password");
+    if (action === "reset") {
+      if (!(await canReset(client))) return go("forgot", "expired");
+      if (password.length < 10) return go(back, "password");
+      if (password !== field("repeat")) return go(back, "mismatch");
+      const changed = await client.auth.updateUser({ password });
+      if (changed.error) return go(back, authIssue(changed.error));
+      jar.delete(recoveryCookie);
+      const signedOut = await client.auth.signOut({ scope: "local" });
+      return signedOut.error
+        ? go("settings", "unavailable")
+        : go("login", "changed");
+    }
     const email = field("email").trim();
     if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
       return go(back, "email");
     if (action === "forgot") {
-      const { error } = await client.auth.resetPasswordForEmail(email);
+      const { error } = await client.auth.resetPasswordForEmail(email, {
+        redirectTo: origin,
+      });
       return error && error.status !== 404
         ? go(back, authIssue(error))
-        : go("reset");
+        : go("check-email");
     }
 
-    const password = field("password");
     if (action === "login") {
       if (!password) return go(back, "invalid");
       const { error } = await client.auth.signInWithPassword({
@@ -101,32 +109,16 @@ export async function POST(
         return go("confirm", "unconfirmed");
       return error ? go(back, authIssue(error)) : go("trips");
     }
-    if (action !== "confirm" && password.length < 10)
-      return go(back, "password");
-    if (action === "register") {
-      const { data, error } = await client.auth.signUp({ email, password });
-      if (error && error.code !== "user_already_exists")
-        return go(back, authIssue(error));
-      return go(data.session ? "trips" : "confirm");
-    }
+    if (password.length < 10) return go(back, "password");
 
-    const token = field("code").trim();
-    if (!/^\d{6,10}$/.test(token)) return go(back, "code");
-    if (action === "reset" && password !== field("repeat"))
-      return go(back, "mismatch");
-    const { error } = await client.auth.verifyOtp({
+    const { data, error } = await client.auth.signUp({
       email,
-      token,
-      type: action === "confirm" ? "signup" : "recovery",
+      password,
+      options: { emailRedirectTo: origin },
     });
-    if (error) return go(back, error.status === 429 ? "wait" : "code");
-    if (action === "confirm") return go("trips");
-
-    const changed = await client.auth.updateUser({ password });
-    const signedOut = await client.auth.signOut({ scope: "local" });
-    if (signedOut.error) return go("settings", "unavailable");
-    if (changed.error) return go("forgot", authIssue(changed.error));
-    return go("login", "changed");
+    if (error && error.code !== "user_already_exists")
+      return go(back, authIssue(error));
+    return go(data.session ? "trips" : "confirm");
   } catch {
     return go(back, "unavailable");
   }

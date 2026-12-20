@@ -5,9 +5,10 @@ export const messages = {
   email: "Enter a valid email address.",
   password: "Use at least 10 characters for your password.",
   weak: "Choose a stronger password with a mix of letters, numbers and symbols.",
-  reused: "Choose a different password. Request a new code to try again.",
+  reused: "Choose a password you haven’t used before.",
   mismatch: "The passwords don’t match. Enter them again.",
-  code: "That code is invalid or has expired. Check your newest email or request another code.",
+  link: "We couldn’t open this link. If you confirmed your email, try signing in. For a password reset, request a fresh link and open it in the same browser.",
+  expired: "Request a new reset link and open it in this browser.",
   wait: "Too many attempts. Wait a few minutes before trying again.",
   unavailable:
     "We couldn’t complete that request. Check your connection and try again.",
@@ -28,7 +29,7 @@ export function authIssue(error: { code?: string; status?: number }) {
     case "weak_password":
       return "weak";
     case "otp_expired":
-      return "code";
+      return "link";
     case "same_password":
       return "reused";
     case "email_address_invalid":
