@@ -65,7 +65,7 @@ const client = () =>
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-async function codeFor(email, subject) {
+async function linkFor(email, subject) {
   for (let retry = 0; retry < 30; retry++) {
     const { messages } = await (await fetch(mailbox + "/messages")).json();
     const mail = messages.find(
@@ -74,9 +74,15 @@ async function codeFor(email, subject) {
     );
     if (mail) {
       const body = await (await fetch(mailbox + "/message/" + mail.ID)).json();
-      const code = body.HTML.match(/<strong>(\d+)<\/strong>/)?.[1];
-      assert.ok(code, "Expected a numeric code in the local email");
-      return code;
+      const href = body.HTML.match(/href="([^"]+)"/)?.[1];
+      assert.ok(href, "Expected a link in the local email");
+      const link = new URL(href.replaceAll("&amp;", "&"));
+      assert.ok(
+        ["http://localhost:54321", url].includes(link.origin) &&
+          link.pathname === "/auth/v1/verify",
+        "Expected local confirmation URL",
+      );
+      return link.href;
     }
     await wait(200);
   }
@@ -92,9 +98,12 @@ async function account() {
   const db = client();
   const email = emailAddress();
   success(await db.auth.signUp({ email, password }));
-  const token = await codeFor(email, "Confirm");
+  const verified = await fetch(await linkFor(email, "Confirm"), {
+    redirect: "manual",
+  });
+  assert.ok([302, 303].includes(verified.status));
   const { user } = success(
-    await db.auth.verifyOtp({ email, token, type: "signup" }),
+    await db.auth.signInWithPassword({ email, password }),
   );
   return { db, id: user.id };
 }
@@ -329,7 +338,18 @@ test("browser authentication, trip and itinerary lifecycle", async (t) => {
     await page.screenshot({ path: ".next/login.png" });
   await page.goto(origin + "/register");
   await submit({ email, password }, "/confirm");
-  await submit({ email, code: await codeFor(email, "Confirm") }, "/trips");
+  assert.equal(await page.locator("form").count(), 0);
+  await page.goto(await linkFor(email, "Confirm"));
+  await page.waitForURL(origin + "/trips", { timeout: 6000 });
+  const deniedReset = await page.request.post(origin + "/auth/reset", {
+    headers: { Origin: origin },
+    form: { password, repeat: password },
+    maxRedirects: 0,
+  });
+  assert.equal(
+    deniedReset.headers().location,
+    origin + "/forgot?notice=expired",
+  );
   await page.getByText("No trips yet").waitFor();
   const cookies = (await page.context().cookies()).filter((c) =>
     c.name.startsWith("sb-"),
@@ -381,12 +401,13 @@ test("browser authentication, trip and itinerary lifecycle", async (t) => {
   await submit({ email, password: "incorrect" }, "/login");
   assert.ok(page.url().endsWith("notice=invalid"));
   await page.goto(origin + "/forgot");
-  await submit({ email }, "/reset");
+  await submit({ email }, "/check-email");
+  assert.equal(await page.locator("form").count(), 0);
+  await page.goto(await linkFor(email, "Reset"));
+  await page.waitForURL(origin + "/reset", { timeout: 6000 });
   const updated = randomUUID() + "Zz1!";
   await submit(
     {
-      email,
-      code: await codeFor(email, "Reset"),
       password: updated,
       repeat: updated,
     },

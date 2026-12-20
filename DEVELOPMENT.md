@@ -21,7 +21,7 @@ npm run test:local
 
 Skip the browser download if `TEST_CHROMIUM` points to an installed compatible Chromium executable. Tests create disposable accounts and mail in the local stack only. They leave local Auth users for inspection. Repeated runs can hit Auth rate limits. Wait for the limit to reset instead of disabling protection.
 
-- The browser test uses real form submissions, Mailpit codes, a fresh browser context with persisted HTTP-only cookies, profile edits, dark mode, logout, old and new passwords, protected routes and a cross-origin rejection.
+- The browser test uses real form submissions, Mailpit confirmation and recovery links, a fresh browser context with persisted HTTP-only cookies, profile edits, dark mode, logout, old and new passwords, protected routes and a cross-origin rejection.
 - The database test uses four independent signed-in clients and one anonymous client through PostgREST. It checks isolation, forgery attempts, owner-only operations, editor updates, viewer restrictions, immediate revocation and deletion. Run this suite again after every policy change.
 - The trip browser scenario exercises the trip lifecycle, upload and removal, private image access, archive cancellation, all dashboard routes, invalid dates, stale writes and direct requests from nonmembers, viewers and editors. Pure checks cover calendar boundaries and currency precision.
 - Itinerary tests use simultaneous database requests to verify revision conflicts and role-based access, including revocation. They cover overnight activities, the spring daylight-saving gap, displaced activities and ordering. The Chromium scenario intercepts and blocks OpenStreetMap tiles, exercises the picker, pointer dragging and keyboard moves, and verifies the saved plan after a new sign-in.
@@ -72,7 +72,7 @@ The server subscribes to the signed-in user's RLS-scoped `trip_sync` row using S
 
 ## Boundaries
 
-`src/proxy.ts` refreshes session cookies. Server pages and mutations verify identity through Supabase Auth independently. Form POSTs require the exact configured Origin. Private responses use no-store caching. The theme preference is separate from authentication. Auth codes are submitted by POST and never carried in URLs.
+`src/proxy.ts` refreshes session cookies. Server pages and mutations verify identity through Supabase Auth independently. Form POSTs require the exact configured Origin. Private responses use no-store caching. The theme preference is separate from authentication. Supabase redirects to the site root with a single-use PKCE code. Exchange it on the server and redirect immediately to a clean URL. Never log callback URLs or email links. Password changes require a verified recovery session and a matching short-lived HttpOnly cookie.
 
 The Auth insert trigger creates a private profile. The trip insert trigger creates the owner membership from the server identity. Column grants prevent changing ownership or rewriting membership IDs. A private, fixed-search-path role lookup avoids recursive RLS. Keep the private schema outside the Data API.
 

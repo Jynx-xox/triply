@@ -1,3 +1,4 @@
+import { canReset } from "@/server/recovery";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Brand } from "@/components/Brand";
@@ -17,19 +18,25 @@ const screens = [
   [
     "confirm",
     "Check your inbox",
-    "Enter your registration email and the code we sent you.",
-    "Confirm email",
+    "Open the email from Triply and click the confirmation link. If you open it on another device, come back here to sign in.",
+    "",
   ],
   [
     "forgot",
     "Forgot your password?",
-    "Enter your email to request a password reset code.",
-    "Send reset code",
+    "We’ll email you a link to reset your password.",
+    "Send reset link",
+  ],
+  [
+    "check-email",
+    "Check your inbox",
+    "If your account exists, follow the reset link in your email. Open it in this browser to choose a new password.",
+    "",
   ],
   [
     "reset",
     "Set a new password",
-    "If your account exists, check your email for a reset code.",
+    "Use at least 10 characters.",
     "Update password",
   ],
 ];
@@ -43,6 +50,12 @@ export default async function AuthScreen({
   if (!page) notFound();
   if ((screen === "login" || screen === "register") && (await session()))
     redirect("/trips");
+  if (screen === "reset") {
+    const identity = await session();
+    if (!identity || !(await canReset(identity.client)))
+      redirect("/forgot?notice=expired");
+  }
+  const inbox = screen === "confirm" || screen === "check-email";
   const login = screen === "login";
   const configured = Boolean(configuration());
   return (
@@ -70,25 +83,29 @@ export default async function AuthScreen({
         </h1>
         <p className="mb-7 mt-3 text-muted-foreground">{page[2]}</p>
         <Notice code={configured ? (await searchParams).notice : "setup"} />
-        <Form
-          action={screen}
-          label={page[3] ?? "Continue"}
-          disabled={!configured}
-        >
-          <Field name="email" />
-          {(screen === "confirm" || screen === "reset") && (
-            <Field name="code" />
-          )}
-          {(login || screen === "register" || screen === "reset") && (
-            <Field name="password" fresh={!login} />
-          )}
-          {screen === "reset" && <Field name="repeat" />}
-          {login && (
-            <div className="text-right text-sm">
-              <Link href="/forgot">Forgot password?</Link>
-            </div>
-          )}
-        </Form>
+        {inbox ? (
+          <p className="rounded-xl bg-muted p-4 text-sm">
+            Can’t find the email? Check your spam folder and use the newest
+            link.
+          </p>
+        ) : (
+          <Form
+            action={screen}
+            label={page[3] ?? "Continue"}
+            disabled={!configured}
+          >
+            {screen !== "reset" && <Field name="email" />}
+            {(login || screen === "register" || screen === "reset") && (
+              <Field name="password" fresh={!login} />
+            )}
+            {screen === "reset" && <Field name="repeat" />}
+            {login && (
+              <div className="text-right text-sm">
+                <Link href="/forgot">Forgot password?</Link>
+              </div>
+            )}
+          </Form>
+        )}
         <div className="mt-7 text-center text-sm text-muted-foreground">
           {login ? (
             <>
@@ -97,14 +114,14 @@ export default async function AuthScreen({
           ) : (
             <Link href="/login">Back to sign in</Link>
           )}
-          {screen === "reset" && (
+          {screen === "check-email" && (
             <p className="mt-4">
-              <Link href="/forgot">Request another code</Link>
+              <Link href="/forgot">Request another link</Link>
             </p>
           )}
           {screen === "confirm" && (
             <p className="mt-4">
-              <Link href="/register">Register again for a new code</Link>
+              <Link href="/register">Try registering again</Link>
             </p>
           )}
         </div>

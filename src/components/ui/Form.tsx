@@ -7,7 +7,6 @@ import {
   LoaderCircle,
   LockKeyhole,
   Mail,
-  Hash,
   UserRound,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
@@ -26,7 +25,6 @@ const fields = {
     "Repeat new password",
     "new-password",
   ],
-  code: [Hash, "Email code", "Enter the code", "one-time-code"],
   display_name: [UserRound, "Display name", "Your name", "nickname"],
 } as const;
 
@@ -66,15 +64,8 @@ export function Field({
                 ? "email"
                 : "text"
           }
-          inputMode={name === "code" ? "numeric" : undefined}
           maxLength={
-            name === "display_name"
-              ? 60
-              : name === "code"
-                ? 10
-                : name === "email"
-                  ? 254
-                  : 1024
+            name === "display_name" ? 60 : name === "email" ? 254 : 1024
           }
           minLength={fresh ? 10 : 1}
           placeholder={fresh ? "At least 10 characters" : placeholder}
